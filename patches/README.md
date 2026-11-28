@@ -7,7 +7,8 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 Mainline angekommen und hier nicht mehr enthalten.
 
 Der Stand entspricht `75_can_next` nach dem Sashiko-Review der als
-"[PATCH can-next 00/22]" verschickten Serie.
+"[PATCH can-next 00/22]" verschickten Serie und wurde als
+"[PATCH can-next v2 00/22]" verschickt.
 
 ## Patches 1 bis 3: Rest der bisherigen Serie
 
@@ -108,6 +109,10 @@ ungültige Frames, die ohnehin jeder Knoten mit gültigen Frames stören kann.
 
 - Die Patches 1 bis 22 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4.
-- Noch nicht übersetzt und nicht zur Laufzeit getestet. Die Funktionstests
-  in can-tests `functest/isotp` (Branch `isotp_ft`) sind an die Änderungen
-  angepasst.
+- `build_series` (jeder Patch einzeln, x86_64) ohne Fehler und Warnungen,
+  `net/can/` zusätzlich mit `W=1` ohne Warnungen.
+- Funktionstests can-tests `functest/isotp` (Branch `isotp_ft`, 9ed9bcc):
+  alle CC- und CAN FD-Tests bestanden, nur die beiden bekannten
+  netem-FINDINGs (TIM-ECHO-006/007, Ursache `skb_orphan_partial()` in
+  net/core). Die XL- und MF-Broadcast-Tests schlagen erwartungsgemäß fehl,
+  da diese Funktionen erst in `split_v3` enthalten sind.
