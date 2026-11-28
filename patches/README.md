@@ -177,8 +177,9 @@ Die Festlegungen für CAN XL gelten unverändert:
 - Die Patches 1 bis 28 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4 und die
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 23 bis 25.
-- Noch nicht übersetzt und nicht zur Laufzeit getestet. Die Funktionstests
-  in can-tests `functest/isotp` (Branch `isotp_ft`) sind an die Änderungen
-  angepasst.
+- Übersetzt und zur Laufzeit getestet: Funktionstests can-tests
+  `functest/isotp` (Branch `isotp_ft`, 9ed9bcc) mit 437 Tests alle
+  bestanden, nur die beiden bekannten netem-FINDINGs (TIM-ECHO-006/007,
+  Ursache `skb_orphan_partial()` in net/core).
 - Die neuen Socket-Optionen (`CAN_ISOTP_XL_OPTS`, `CAN_ISOTP_MF_BROADCAST`)
   sind in `iso15765-2.rst` noch nicht beschrieben.
