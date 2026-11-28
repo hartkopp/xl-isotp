@@ -8,7 +8,8 @@ Mainline angekommen und hier nicht mehr enthalten.
 
 Die Patches 1 bis 22 entsprechen `75_net_next_v3` (Stand `75_can_next`
 nach dem Sashiko-Review der als "[PATCH can-next 00/22]" verschickten
-Serie). Die Patches 23 bis 28 teilen CAN_ISOTP auf und ergänzen CAN XL.
+Serie, verschickt als "[PATCH can-next v2 00/22]"). Die Patches 23 bis 28
+teilen CAN_ISOTP auf und ergänzen CAN XL.
 
 ## Patches 1 bis 3: Rest der bisherigen Serie
 
