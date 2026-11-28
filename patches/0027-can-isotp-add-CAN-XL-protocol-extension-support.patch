@@ -1,4 +1,4 @@
-From fe26bba8f9d1d22150c51718d0307f55dd1411a2 Mon Sep 17 00:00:00 2001
+From 47c05b4afeb96800357357ed124beeecf0e1a853 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 12:26:22 +0200
 Subject: [PATCH 27/28] can: isotp: add CAN XL protocol extension support
@@ -11,19 +11,117 @@ Changes for CAN XL:
 - extend CAN FD SF length encoding for CAN XL
 - support CAN XL encapsulation for CC/FD N_PDUs incl. padding
 - support CAN XL encapsulation for CC/FD/XL CAN CiA SDTs 6/7/9
+- document the CAN_ISOTP_XL_OPTS socket option in iso15765-2.rst
 
 No functional change for CAN CC/FD protocols.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- include/uapi/linux/can/isotp.h |  39 ++++++++++
- net/can/isotp/isotp.c          | 129 ++++++++++++++++++++++++++++++++-
- net/can/isotp/isotp_defines.h  |  28 ++++++-
- net/can/isotp/isotp_protocol.h |   6 ++
- net/can/isotp/protocolrx.c     | 101 ++++++++++++++++++++------
- net/can/isotp/protocoltx.c     |  69 ++++++++++++++----
- 6 files changed, 328 insertions(+), 44 deletions(-)
+ Documentation/networking/iso15765-2.rst |  85 ++++++++++++++++
+ include/uapi/linux/can/isotp.h          |  39 +++++++
+ net/can/isotp/isotp.c                   | 129 +++++++++++++++++++++++-
+ net/can/isotp/isotp_defines.h           |  28 ++++-
+ net/can/isotp/isotp_protocol.h          |   6 ++
+ net/can/isotp/protocolrx.c              | 101 ++++++++++++++-----
+ net/can/isotp/protocoltx.c              |  69 ++++++++++---
+ 7 files changed, 413 insertions(+), 44 deletions(-)
 
+diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
+index 1cbe488..81e9c4d 100644
+--- a/Documentation/networking/iso15765-2.rst
++++ b/Documentation/networking/iso15765-2.rst
+@@ -293,6 +293,91 @@ where the ``can_isotp_ll_options`` structure has the following contents:
+   The ``CANFD_FDF`` marker is always added for CAN FD traffic, so that
+   ``getsockopt()`` returns the flags of the created CAN FD frames.
+ 
++CAN XL options
++~~~~~~~~~~~~~~
++
++CAN XL options can be passed using the ``CAN_ISOTP_XL_OPTS`` optname to send
++and receive the N_PDUs in CAN XL frames:
++
++.. code-block:: C
++
++    struct can_isotp_xl_options xl_opts;
++    ret = setsockopt(s, SOL_CAN_ISOTP, CAN_ISOTP_XL_OPTS, &xl_opts, sizeof(xl_opts));
++
++where the ``can_isotp_xl_options`` structure has the following contents:
++
++.. code-block:: C
++
++    struct can_isotp_xl_options {
++        u32     tx_dl;
++        canid_t tx_addr;
++        canid_t rx_addr;
++        u8      tx_flags;
++        u8      rx_flags;
++        u8      tx_vcid;
++        u8      rx_vcid;
++        u8      sdt_mode;
++        u8      __res[3];
++    };
++
++* ``tx_dl``: maximum payload length for transmitted frames in the range from
++  8 to 2048. In CAN XL mode it replaces the ``tx_dl`` value of the Link Layer
++  options. The data length of the received frames is not limited by
++  ``tx_dl``.
++
++* ``tx_addr``: ISO-TP address of the transmitted frames, which is put into the
++  acceptance field (AF) of the CAN XL frame. 29 bit addresses are specified
++  with ``CAN_EFF_FLAG``.
++
++* ``rx_addr``: ISO-TP address that is checked in the AF of the received CAN XL
++  frames. 29 bit addresses are specified with ``CAN_EFF_FLAG``.
++
++* ``tx_flags``: flags set into ``struct canxl_frame.flags`` at frame creation.
++  The ``CANXL_XLF`` flag is mandatory and enables the CAN XL mode. The flags
++  ``CANXL_SEC`` and ``CANXL_RRS`` can be set additionally. Without
++  ``CANXL_XLF`` the CAN XL mode is disabled and the other values are not
++  checked.
++
++* ``rx_flags``: flags that have to match ``struct canxl_frame.flags`` of the
++  received frames. The ``CANXL_XLF`` flag is mandatory.
++
++* ``tx_vcid``: virtual CAN network identifier (VCID) set into the transmitted
++  frames.
++
++* ``rx_vcid``: VCID that has to match the VCID of the received frames.
++
++* ``sdt_mode``: service data unit type (SDT) as defined in CAN CiA 611-1:
++
++  * ``CAN_CIA_CC_TUNNEL_SDT`` (6): tunneling of CAN CC frames. Requires
++    ``mtu = CAN_MTU`` in the Link Layer options and ``tx_dl = 8``.
++
++  * ``CAN_CIA_FD_TUNNEL_SDT`` (7): tunneling of CAN FD frames. Requires
++    ``mtu = CANFD_MTU`` in the Link Layer options. The ``CANFD_BRS`` flag of
++    the Link Layer ``tx_flags`` is put into the AF of the transmitted frames.
++
++  * ``CAN_CIA_ISO15765_2_SDT`` (9): native ISO 15765-2 N_PDUs.
++
++* ``__res``: reserved, must be zero.
++
++In CAN XL mode the ``mtu`` value of the Link Layer options and ``tx_dl``
++define the type of the N_PDUs:
++
++* ``mtu = CAN_MTU`` and ``tx_dl = 8``: CAN CC N_PDUs with optional padding.
++
++* ``mtu = CAN_MTU`` and ``tx_dl > 8``: CAN XL N_PDUs without padding
++  (``CAN_ISOTP_TX_PADDING`` is rejected by ``bind(2)``). A Single Frame with a
++  data length above 8 uses the N_PCI ``0x08 | SF_DL >> 8`` followed by the
++  lower 8 bits of the 11 bit SF_DL.
++
++* ``mtu = CANFD_MTU``: CAN FD N_PDUs with a valid CAN FD ``tx_dl`` value up to
++  64 and padding as defined for CAN FD.
++
++The ``tx_id`` and ``rx_id`` values of ``bind(2)`` are used as 11 bit CAN XL
++priority. The CAN XL settings are checked by ``bind(2)``, which also requires
++an interface MTU that fits CAN XL frames with ``tx_dl`` bytes. Received CAN XL
++frames are only processed when the priority, the flags, the address in the AF,
++the SDT and the VCID match the configuration.
++
+ Transmission stmin
+ ~~~~~~~~~~~~~~~~~~
+ 
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
 index 73d0dca..0de2cc0 100644
 --- a/include/uapi/linux/can/isotp.h

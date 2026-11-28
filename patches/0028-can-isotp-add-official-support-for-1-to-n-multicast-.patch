@@ -1,4 +1,4 @@
-From c6e61142b804dceac9b5c51d372fbffd1abe1c9a Mon Sep 17 00:00:00 2001
+From af0d2142a6752c327d78a38d4548a4e9cb5d374a Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 20:47:24 +0200
 Subject: [PATCH 28/28] can: isotp: add official support for 1-to-n multicast
@@ -19,14 +19,56 @@ When receiving multicast PDUs CAN_ISOTP_LISTEN_MODE is used.
 ISOTP_ALL_BC_FLAGS is extended by CAN_ISOTP_MF_BROADCAST, so that only one
 of the three broadcast flags can be set with CAN_ISOTP_OPTS.
 
+Document the CAN_ISOTP_MF_BROADCAST flag in iso15765-2.rst.
+
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- include/uapi/linux/can/isotp.h |  3 ++-
- net/can/isotp/isotp_defines.h  |  5 ++++-
- net/can/isotp/protocolrx.c     |  6 ++++++
- net/can/isotp/protocoltx.c     | 12 +++++++++---
- 4 files changed, 21 insertions(+), 5 deletions(-)
+ Documentation/networking/iso15765-2.rst | 21 ++++++++++++++++-----
+ include/uapi/linux/can/isotp.h          |  3 ++-
+ net/can/isotp/isotp_defines.h           |  5 ++++-
+ net/can/isotp/protocolrx.c              |  6 ++++++
+ net/can/isotp/protocoltx.c              | 12 +++++++++---
+ 5 files changed, 37 insertions(+), 10 deletions(-)
 
+diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
+index 81e9c4d..d5cdd30 100644
+--- a/Documentation/networking/iso15765-2.rst
++++ b/Documentation/networking/iso15765-2.rst
+@@ -196,18 +196,29 @@ where the ``can_isotp_options`` structure has the following contents:
+     from ``write(2)`` and ``send(2)`` calls (i.e., blocking write operations).
+ 
+   * ``CAN_ISOTP_SF_BROADCAST``: use 1-to-N functional addressing (cannot be
+-    specified alongside ``CAN_ISOTP_CF_BROADCAST``).
++    specified alongside ``CAN_ISOTP_CF_BROADCAST`` or
++    ``CAN_ISOTP_MF_BROADCAST``).
+ 
+   * ``CAN_ISOTP_CF_BROADCAST``: use 1-to-N transmission without flow control
+-    (cannot be specified alongside ``CAN_ISOTP_SF_BROADCAST``). The gap
+-    between the consecutive frames is ``frame_txtime`` plus the value of the
+-    ``CAN_ISOTP_TX_STMIN`` socket option when the ``CAN_ISOTP_FORCE_TXSTMIN``
+-    flag is set.
++    (cannot be specified alongside ``CAN_ISOTP_SF_BROADCAST`` or
++    ``CAN_ISOTP_MF_BROADCAST``). The gap between the consecutive frames is
++    ``frame_txtime`` plus the value of the ``CAN_ISOTP_TX_STMIN`` socket
++    option when the ``CAN_ISOTP_FORCE_TXSTMIN`` flag is set. The receivers
++    have to know that the First Frame is sent without flow control.
+     NOTE: this is not covered by the ISO 15765-2 standard.
+ 
+   * ``CAN_ISOTP_DYN_FC_PARMS``: enable dynamic update of flow control
+     parameters.
+ 
++  * ``CAN_ISOTP_MF_BROADCAST``: use 1-to-N transmission without flow control
++    (cannot be specified alongside ``CAN_ISOTP_SF_BROADCAST`` or
++    ``CAN_ISOTP_CF_BROADCAST``). The transmission starts with a Multicast
++    First Frame (MF, N_PCI type 4) instead of a First Frame, which indicates
++    the transmission without flow control to the receivers. Apart from that,
++    the transmission is technically identical to ``CAN_ISOTP_CF_BROADCAST``,
++    including the gap between the consecutive frames. A receiving socket only
++    accepts MFs when ``CAN_ISOTP_LISTEN_MODE`` is set.
++
+ * ``frame_txtime``: frame transmission time in nanoseconds (defined as
+   N_As/N_Ar inside the ISO standard); if ``0``, the default (or the last set
+   value) is used. To set the transmission time to ``0``, the
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
 index 0de2cc0..730ddbf 100644
 --- a/include/uapi/linux/can/isotp.h

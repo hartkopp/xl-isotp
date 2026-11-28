@@ -129,9 +129,9 @@ ungültige Frames, die ohnehin jeder Knoten mit gültigen Frames stören kann.
   Frame-Header und PCI ein.
 - **Patch 27** ergänzt die Socket-Option `CAN_ISOTP_XL_OPTS`, die
   CAN-XL-Frame-Header, die SF-Längenkodierung für CAN XL und die Kapselung
-  der CiA SDTs 6/7/9.
+  der CiA SDTs 6/7/9 und beschreibt `CAN_ISOTP_XL_OPTS` in `iso15765-2.rst`.
 - **Patch 28** führt den N_PCI-Typ Multicast First Frame (MF) mit
-  `CAN_ISOTP_MF_BROADCAST` ein.
+  `CAN_ISOTP_MF_BROADCAST` ein und beschreibt das Flag in `iso15765-2.rst`.
 
 Gegenüber `split_v2` sind die Änderungen der Patches 1 bis 22 übernommen:
 
@@ -182,5 +182,3 @@ Die Festlegungen für CAN XL gelten unverändert:
   `functest/isotp` (Branch `isotp_ft`, 9ed9bcc) mit 437 Tests alle
   bestanden, nur die beiden bekannten netem-FINDINGs (TIM-ECHO-006/007,
   Ursache `skb_orphan_partial()` in net/core).
-- Die neuen Socket-Optionen (`CAN_ISOTP_XL_OPTS`, `CAN_ISOTP_MF_BROADCAST`)
-  sind in `iso15765-2.rst` noch nicht beschrieben.
