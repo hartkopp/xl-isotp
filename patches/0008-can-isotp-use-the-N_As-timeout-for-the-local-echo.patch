@@ -1,0 +1,165 @@
+From 78fc1d78da6c16029f5b5934226c06306fcf3593 Mon Sep 17 00:00:00 2001
+From: Oliver Hartkopp <socketcan@hartkopp.net>
+Date: Mon, 30 Nov 2026 10:02:53 +0000
+Subject: [PATCH 08/23] can: isotp: use the N_As timeout for the local echo
+
+The local echo of a sent CAN frame confirms its transmission on the bus.
+ISO 15765-2 defines a timeout of 1000 ms for N_As, i.e. for the
+transmission of a CAN frame on the sender side. So far the local echo
+timeout was 2 s to cover the frame transmission time (N_As) that was
+not added to the timeouts, while the flow control timeout (N_Bs) and
+the consecutive frame timeout (N_Cr) use 1 s.
+
+As the frame transmission time is now added to all timeouts that are
+started with the transmission of a CAN frame, use the timeout of 1 s for
+the local echo as well and replace ISOTP_FC_TIMEOUT and
+ISOTP_ECHO_TIMEOUT with ISOTP_TIMEOUT.
+
+A CAN frame that can not be sent, e.g. due to a missing acknowledge on
+the bus, is now reported with ECOMM after 1 s instead of 2 s. Document
+the ECOMM error for the local echo timeout in isotp.c and
+iso15765-2.rst.
+
+Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
+---
+ Documentation/networking/iso15765-2.rst |  2 +-
+ net/can/isotp.c                         | 27 +++++++++++--------------
+ 2 files changed, 13 insertions(+), 16 deletions(-)
+
+diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
+index 191580c..9d758b6 100644
+--- a/Documentation/networking/iso15765-2.rst
++++ b/Documentation/networking/iso15765-2.rst
+@@ -349,7 +349,7 @@ TX path errors
+ ~~~~~~~~~~~~~~
+ 
+ ========== =================================================================
+--ECOMM     flow control reception timeout
++-ECOMM     flow control or local echo reception timeout
+ -EMSGSIZE  flow control reception overflow
+ -EBADMSG   flow control reception with wrong layout/padding
+ ========== =================================================================
+diff --git a/net/can/isotp.c b/net/can/isotp.c
+index 18b1e81..aa7bfed 100644
+--- a/net/can/isotp.c
++++ b/net/can/isotp.c
+@@ -7,7 +7,7 @@
+  * - RX path timeout of data reception leads to -ETIMEDOUT
+  * - RX path SN mismatch leads to -EILSEQ
+  * - RX path data reception with wrong padding leads to -EBADMSG
+- * - TX path flowcontrol reception timeout leads to -ECOMM
++ * - TX path flowcontrol or local echo reception timeout leads to -ECOMM
+  * - TX path flowcontrol reception overflow leads to -EMSGSIZE
+  * - TX path flowcontrol reception with wrong layout/padding leads to -EBADMSG
+  * - when a transfer (tx) is on the run the next write() blocks until it's done
+@@ -125,8 +125,7 @@ MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "
+ #define ISOTP_FC_WT 1		/* wait */
+ #define ISOTP_FC_OVFLW 2	/* overflow */
+ 
+-#define ISOTP_FC_TIMEOUT 1	/* 1 sec */
+-#define ISOTP_ECHO_TIMEOUT 2	/* 2 secs */
++#define ISOTP_TIMEOUT 1		/* 1 sec (N_As, N_Bs, N_Cr) */
+ #define ISOTP_MAX_FRAME_TXTIME_NS NSEC_PER_SEC /* N_As/N_Ar timeout */
+ 
+ /* so->tx_result[so->tx_gen % ISOTP_TX_RESULT_SLOTS] holds the packed value
+@@ -355,7 +354,7 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+ 
+ 	/* start rx timeout watchdog */
+ 	hrtimer_start(&so->rxtimer,
+-		      ktime_set(ISOTP_FC_TIMEOUT, so->frame_txtime),
++		      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+ 		      HRTIMER_MODE_REL_SOFT);
+ 	return 0;
+ }
+@@ -513,14 +512,14 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+ 		WRITE_ONCE(so->tx.state, ISOTP_SENDING);
+ 		/* send CF frame and enable echo timeout handling */
+ 		hrtimer_start(&so->echotimer,
+-			      ktime_set(ISOTP_ECHO_TIMEOUT, so->frame_txtime),
++			      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+ 			      HRTIMER_MODE_REL_SOFT);
+ 		isotp_send_cframe(so);
+ 		break;
+ 
+ 	case ISOTP_FC_WT:
+ 		/* start timer to wait for next FC frame */
+-		hrtimer_start(&so->txtimer, ktime_set(ISOTP_FC_TIMEOUT, 0),
++		hrtimer_start(&so->txtimer, ktime_set(ISOTP_TIMEOUT, 0),
+ 			      HRTIMER_MODE_REL_SOFT);
+ 		break;
+ 
+@@ -647,7 +646,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+ 	WRITE_ONCE(so->rx.state, ISOTP_WAIT_DATA);
+ 
+ 	/* start rx timeout, isotp_send_fc() restarts it */
+-	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_FC_TIMEOUT, 0),
++	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_TIMEOUT, 0),
+ 		      HRTIMER_MODE_REL_SOFT);
+ 
+ 	/* send our first FC frame */
+@@ -740,7 +739,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+ 	}
+ 
+ 	/* start rx timeout, isotp_send_fc() restarts it */
+-	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_FC_TIMEOUT, 0),
++	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_TIMEOUT, 0),
+ 		      HRTIMER_MODE_REL_SOFT);
+ 
+ 	/* perform blocksize handling, if enabled */
+@@ -1032,7 +1031,7 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+ 	if (so->txfc.bs && so->tx.bs >= so->txfc.bs) {
+ 		/* stop and wait for FC with timeout */
+ 		WRITE_ONCE(so->tx.state, ISOTP_WAIT_FC);
+-		hrtimer_start(&so->txtimer, ktime_set(ISOTP_FC_TIMEOUT, 0),
++		hrtimer_start(&so->txtimer, ktime_set(ISOTP_TIMEOUT, 0),
+ 			      HRTIMER_MODE_REL_SOFT);
+ 		goto out_unlock;
+ 	}
+@@ -1041,7 +1040,7 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+ 	if (!so->tx_gap) {
+ 		/* enable echo timeout handling */
+ 		hrtimer_start(&so->echotimer,
+-			      ktime_set(ISOTP_ECHO_TIMEOUT, so->frame_txtime),
++			      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+ 			      HRTIMER_MODE_REL_SOFT);
+ 		isotp_send_cframe(so);
+ 		goto out_unlock;
+@@ -1116,7 +1115,7 @@ static enum hrtimer_restart isotp_txfr_timer_handler(struct hrtimer *hrtimer)
+ 
+ 	/* start echo timeout handling and cover below protocol error */
+ 	hrtimer_start(&so->echotimer,
+-		      ktime_set(ISOTP_ECHO_TIMEOUT, so->frame_txtime),
++		      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+ 		      HRTIMER_MODE_REL_SOFT);
+ 
+ 	/* cfecho should be consumed by isotp_rcv_echo() here */
+@@ -1136,7 +1135,6 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+ 	struct canfd_frame *cf;
+ 	int ae;
+ 	int wait_tx_done;
+-	s64 hrtimer_sec = ISOTP_ECHO_TIMEOUT;
+ 	struct hrtimer *tx_hrt = &so->echotimer;
+ 	u32 new_state = ISOTP_SENDING;
+ 	u32 my_gen;
+@@ -1312,8 +1310,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+ 			/* standard flow control check */
+ 			new_state = ISOTP_WAIT_FIRST_FC;
+ 
+-			/* start timeout for FC */
+-			hrtimer_sec = ISOTP_FC_TIMEOUT;
++			/* select txtimer for the FC timeout */
+ 			tx_hrt = &so->txtimer;
+ 
+ 			/* no CF echo tag for isotp_rcv_echo() (FF-mode) */
+@@ -1334,7 +1331,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+ 	}
+ 	/* WAIT_FIRST_FC for standard FF, else stays ISOTP_SENDING */
+ 	WRITE_ONCE(so->tx.state, new_state);
+-	hrtimer_start(tx_hrt, ktime_set(hrtimer_sec, so->frame_txtime),
++	hrtimer_start(tx_hrt, ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+ 		      HRTIMER_MODE_REL_SOFT);
+ 	spin_unlock_bh(&so->rx_lock);
+ 
+-- 
+2.43.0
+

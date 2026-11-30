@@ -1,7 +1,7 @@
-From 7fb981893eec017d29eee2218c1cff11b2342b4c Mon Sep 17 00:00:00 2001
+From fb7a74282c457173de3e7d070bf0c042458b168f Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:37 +0000
-Subject: [PATCH 14/22] can: isotp: check the data length of the last CF
+Subject: [PATCH 15/23] can: isotp: check the data length of the last CF
 
 A CF shorter than LL_DL is only allowed as last CF and therefore has to
 carry all missing bytes of the PDU. But the missing bytes were compared
@@ -22,7 +22,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index e1e6f94..3c10a14 100644
+index d534f6f..8246527 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -674,8 +674,10 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,

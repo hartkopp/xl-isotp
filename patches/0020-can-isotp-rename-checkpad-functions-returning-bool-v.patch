@@ -1,7 +1,7 @@
-From edf92c30cf0f2f0612672ccb5d1ab88c15e5452e Mon Sep 17 00:00:00 2001
+From 25ad4331b093fa027f2913f87a9a6db07e83be72 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:52:37 +0100
-Subject: [PATCH 19/22] can: isotp: rename checkpad functions returning bool
+Subject: [PATCH 20/23] can: isotp: rename checkpad functions returning bool
  values
 
 The checkpad functions return true when failing. Rename the functions
@@ -14,10 +14,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 14 insertions(+), 13 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index d534144..e3c9310 100644
+index f629a30..483c21e 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -395,8 +395,8 @@ static u8 padlen(u8 datalen)
+@@ -394,8 +394,8 @@ static u8 padlen(u8 datalen)
  	return plen[datalen];
  }
  
@@ -28,7 +28,7 @@ index d534144..e3c9310 100644
  {
  	/* for CAN_DL <= 8 the start_index is equal to the CAN_DL as the
  	 * padding would start at this point. E.g. if the padding would
-@@ -415,33 +415,34 @@ static int check_optimized(struct canfd_frame *cf, int start_index)
+@@ -414,33 +414,34 @@ static int check_optimized(struct canfd_frame *cf, int start_index)
  	return (cf->len != padlen(start_index));
  }
  
@@ -71,7 +71,7 @@ index d534144..e3c9310 100644
  }
  
  static void isotp_send_cframe(struct isotp_sock *so);
-@@ -466,7 +467,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -465,7 +466,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  
  	if ((cf->len < ae + FC_CONTENT_SZ) ||
  	    ((so->opt.flags & ISOTP_CHECK_PADDING) &&

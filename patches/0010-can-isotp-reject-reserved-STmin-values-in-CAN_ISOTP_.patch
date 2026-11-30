@@ -1,0 +1,102 @@
+From 719d908ba4fab6355be5ebb340ea4dfed6be28a3 Mon Sep 17 00:00:00 2001
+From: Oliver Hartkopp <socketcan@hartkopp.net>
+Date: Sun, 22 Nov 2026 11:56:13 +0000
+Subject: [PATCH 10/23] can: isotp: reject reserved STmin values in
+ CAN_ISOTP_RECV_FC
+
+The STmin value of struct can_isotp_fc_options is sent in the flow
+control frames of the receiver. ISO 15765-2 reserves the values 0x80 -
+0xF0 and 0xFA - 0xFF, but CAN_ISOTP_RECV_FC accepted any value and the
+reserved values were sent on the bus. The sender side replaces received
+reserved values with 0x7F already.
+
+So far the STmin value was intentionally not checked, as stated in the
+remark on the CAN_ISOTP_DEFAULT_RECV_* values in isotp.h, so that a
+CAN_ISOTP socket could also act like a non-compliant ECU for testing
+purposes. But a CAN_ISOTP socket should only send flow control frames
+that comply with ISO 15765-2. Flow control frames with reserved STmin
+values to test other ISO-TP implementations can be sent with CAN_RAW
+sockets.
+
+This is an intentional tightening of the uAPI and no bug fix: reject
+the reserved STmin values with -EINVAL before the options are applied.
+
+Update the remark in isotp.h and document the rejected values in
+iso15765-2.rst. Additionally fix the name of struct
+can_isotp_fc_options in iso15765-2.rst.
+
+Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
+---
+ Documentation/networking/iso15765-2.rst |  5 +++--
+ include/uapi/linux/can/isotp.h          |  7 +++----
+ net/can/isotp.c                         | 12 ++++++++++--
+ 3 files changed, 16 insertions(+), 8 deletions(-)
+
+diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
+index e8288af..7d1e4e3 100644
+--- a/Documentation/networking/iso15765-2.rst
++++ b/Documentation/networking/iso15765-2.rst
+@@ -242,7 +242,7 @@ where the ``can_isotp_fc_options`` structure has the following contents:
+ 
+ .. code-block:: C
+ 
+-    struct can_isotp_options {
++    struct can_isotp_fc_options {
+         u8 bs;
+         u8 stmin;
+         u8 wftmax;
+@@ -251,7 +251,8 @@ where the ``can_isotp_fc_options`` structure has the following contents:
+ * ``bs``: blocksize provided in flow control frames.
+ 
+ * ``stmin``: minimum separation time provided in flow control frames; can
+-  have the following values (others are reserved):
++  have the following values (others are reserved and rejected with
++  ``-EINVAL``):
+ 
+   * 0x00 - 0x7F : 0 - 127 ms
+ 
+diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
+index eb8b529..2970570 100644
+--- a/include/uapi/linux/can/isotp.h
++++ b/include/uapi/linux/can/isotp.h
+@@ -157,10 +157,9 @@ struct can_isotp_ll_options {
+  *
+  * We can strongly assume, that the Linux Kernel implementation of
+  * CAN_ISOTP is capable to run with BS=0, STmin=0 and WFTmax=0.
+- * But as we like to be able to behave as a commonly available ECU,
+- * these default settings can be changed via sockopts.
+- * For that reason the STmin value is intentionally _not_ checked for
+- * consistency and copied directly into the flow control (FC) frame.
++ * These default settings can be changed with the CAN_ISOTP_RECV_FC
++ * sockopt to behave like other ECUs. The reserved STmin values are
++ * rejected with -EINVAL.
+  */
+ 
+ /* link layer default values => make use of Classical CAN frames */
+diff --git a/net/can/isotp.c b/net/can/isotp.c
+index 992e8d0..b4d0325 100644
+--- a/net/can/isotp.c
++++ b/net/can/isotp.c
+@@ -1770,9 +1770,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+ 		break;
+ 	}
+ 
+-	case CAN_ISOTP_RECV_FC:
+-		memcpy(&so->rxfc, val, sizeof(so->rxfc));
++	case CAN_ISOTP_RECV_FC: {
++		const struct can_isotp_fc_options *fc = val;
++
++		/* reject the reserved STmin values 0x80 - 0xF0, 0xFA - 0xFF */
++		if (fc->stmin > 0x7F &&
++		    (fc->stmin < 0xF1 || fc->stmin > 0xF9))
++			return -EINVAL;
++
++		memcpy(&so->rxfc, fc, sizeof(*fc));
+ 		break;
++	}
+ 
+ 	case CAN_ISOTP_TX_STMIN:
+ 		so->force_tx_stmin = *(const u32 *)val;
+-- 
+2.43.0
+
