@@ -195,10 +195,8 @@ Die Festlegungen für CAN XL gelten unverändert:
 - Die Patches 1 bis 29 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4 und die
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 24 bis 26.
-- Die Patches 1 bis 23 sind übersetzt und getestet (siehe
-  `75_net_next_v3`).
-- Der Stand mit den Patches 24 bis 29 ist noch nicht übersetzt und nicht
-  zur Laufzeit getestet. Der Stand auf v2 hatte mit can-tests
-  `functest/isotp` (9ed9bcc) alle 437 Tests bestanden; mit v3 sind die
-  Echo-Timeouts von 1 s in can-tests ab bc3d892 zu prüfen (`vcaniso7` mit
-  netem delay 1500 ms, `setup_vcan.sh -e`).
+- Übersetzt und zur Laufzeit getestet: Funktionstests can-tests
+  `functest/isotp` (Branch `isotp_ft`, bc3d892, `vcaniso7` mit netem delay
+  1500 ms) mit 437 Tests alle bestanden, einschließlich der Echo-Timeouts
+  von 1 s, nur die beiden bekannten netem-FINDINGs (TIM-ECHO-006/007,
+  Ursache `skb_orphan_partial()` in net/core).
