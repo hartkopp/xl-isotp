@@ -1,4 +1,4 @@
-From 3024ebaa226e1d6aaaabcd5de7c4ff8271000135 Mon Sep 17 00:00:00 2001
+From 17cd1a02bc2d47b4928be3d9b53f9b2811cacfdc Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 21 Nov 2026 08:44:26 +0000
 Subject: [PATCH 14/23] can: isotp: check the minimum FF_DL

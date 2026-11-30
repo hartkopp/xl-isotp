@@ -1,4 +1,4 @@
-From aa66d82ac72df697414c5aedeb401d97ea4ab8eb Mon Sep 17 00:00:00 2001
+From 548066fea2bb565b64cf4d9051a56e74ec031957 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 12:48:49 +0000
 Subject: [PATCH 11/23] can: isotp: ignore CAN_ISOTP_CHK_PAD_DATA without

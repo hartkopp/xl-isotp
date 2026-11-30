@@ -1,4 +1,4 @@
-From 55979a5f04f2443f03c6c86f4747a4aafd5aa3b3 Mon Sep 17 00:00:00 2001
+From b2fdef4cbd0d687cd8f56b7684055de1fad5c5da Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:36:24 +0100
 Subject: [PATCH 23/23] can: isotp: introduce CAN_ISOTP_MIN_TX_DL
@@ -17,11 +17,11 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  2 files changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
-index eb8b529..73d0dca 100644
+index 2970570..4c5d129 100644
 --- a/include/uapi/linux/can/isotp.h
 +++ b/include/uapi/linux/can/isotp.h
-@@ -163,10 +163,14 @@ struct can_isotp_ll_options {
-  * consistency and copied directly into the flow control (FC) frame.
+@@ -162,10 +162,14 @@ struct can_isotp_ll_options {
+  * rejected with -EINVAL.
   */
  
 +/* minimum TX_DL value (link layer data length of a Classical CAN frame) */

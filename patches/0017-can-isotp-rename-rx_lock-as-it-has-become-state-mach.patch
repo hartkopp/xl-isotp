@@ -1,4 +1,4 @@
-From da5226dd38f330b2ed20442f8898533eee1a9f64 Mon Sep 17 00:00:00 2001
+From f1efd50ac81a6a813c925c73cbe71e6aaf828b62 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 13 Jul 2026 14:23:43 +0200
 Subject: [PATCH 17/23] can: isotp: rename rx_lock as it has become state
