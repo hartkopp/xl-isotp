@@ -21,6 +21,8 @@ like in the flow control mode and document the gap in iso15765-2.rst.
 Additionally fix the unit of the values of the CAN_ISOTP_TX_STMIN and
 CAN_ISOTP_RX_STMIN socket options in iso15765-2.rst. Both values are
 handled in nanoseconds by the implementation, as documented in isotp.h.
+As the uAPI header isotp.h has always documented the stmin values in
+nanoseconds, there is no Fixes tag for the documentation.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
