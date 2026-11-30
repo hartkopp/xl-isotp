@@ -1,4 +1,4 @@
-From 5f083a9841b6d8ade3226bcab4231d15d3d3514b Mon Sep 17 00:00:00 2001
+From d8bc174d8cba8898f30105bfb0647f04d6079041 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:36:24 +0100
 Subject: [PATCH 23/23] can: isotp: introduce CAN_ISOTP_MIN_TX_DL
@@ -37,7 +37,7 @@ index 2970570..4c5d129 100644
  
  /*
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 07a3824..f529cc3 100644
+index 25f37bb..58807dd 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -612,8 +612,8 @@ static void isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)

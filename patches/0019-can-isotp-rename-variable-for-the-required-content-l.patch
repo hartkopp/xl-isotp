@@ -1,4 +1,4 @@
-From 422dda73e68b8c727fa32ba68dac062f9f64b37b Mon Sep 17 00:00:00 2001
+From c93327f568d4ad5025205ec4f590a68d5f4c9b7a Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:47:54 +0100
 Subject: [PATCH 19/23] can: isotp: rename variable for the required content
@@ -13,7 +13,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 476e672..42b503f 100644
+index 2005348..f629a30 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -866,13 +866,13 @@ static void isotp_fill_dataframe(struct canfd_frame *cf, struct isotp_sock *so,

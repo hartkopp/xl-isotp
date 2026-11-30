@@ -1,4 +1,4 @@
-From 3fced7e625bb3b6285ce5f2bb5f05442c25bacf4 Mon Sep 17 00:00:00 2001
+From a3b509493667254e81efbede8a98c43667f39a9d Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 13:41:26 +0100
 Subject: [PATCH 21/23] can: isotp: change return type of functions to void
@@ -12,7 +12,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 31 insertions(+), 36 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index b86464d..72a07f1 100644
+index 483c21e..8487670 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -285,7 +285,7 @@ static enum hrtimer_restart isotp_rx_timer_handler(struct hrtimer *hrtimer)
