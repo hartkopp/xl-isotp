@@ -1,4 +1,4 @@
-From 90a0e890e6ac86babf322310e0027e4ee9978d0a Mon Sep 17 00:00:00 2001
+From e49cdc0efee7c6343b92ea6e0c8fde6155221484 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 29 Dec 2025 21:12:20 +0100
 Subject: [PATCH 13/23] can: isotp: drop FF frames with invalid length
@@ -12,6 +12,11 @@ is set to the reserved value 0.
 This escape sequence is only allowed for FF data length values greater than
 4095 and therefore PDUs with length values that would also fit into the 12
 bit value representation shall be ignored according to ISO 15765-2:2016.
+
+So far these FFs were accepted and answered with a FC. Drop them without
+sending a FC. Like any other received FF, such a FF terminates an ongoing
+reception. As only FFs from a non-compliant sender are affected, there is
+no Fixes tag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
