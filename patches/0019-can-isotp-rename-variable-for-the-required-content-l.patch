@@ -1,7 +1,7 @@
-From d75953e96b82e51a5451a37377b6d96505351aa3 Mon Sep 17 00:00:00 2001
+From 489d9ac582842179e600a4e2f226a1074daa64c7 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:47:54 +0100
-Subject: [PATCH 18/22] can: isotp: rename variable for the required content
+Subject: [PATCH 19/23] can: isotp: rename variable for the required content
  length
 
 Rename the meaningless 'num' variable to 'reqlen' to simplify the review
@@ -13,7 +13,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index d41fc2c..d534144 100644
+index 476e672..42b503f 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -866,13 +866,13 @@ static void isotp_fill_dataframe(struct canfd_frame *cf, struct isotp_sock *so,

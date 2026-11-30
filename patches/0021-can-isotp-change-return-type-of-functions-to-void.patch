@@ -1,7 +1,7 @@
-From 13691924c59bfd1be895ed638935608fb966f98e Mon Sep 17 00:00:00 2001
+From c5d8a9d775c5fadab40a3092b85aa740c8dfd737 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 13:41:26 +0100
-Subject: [PATCH 20/22] can: isotp: change return type of functions to void
+Subject: [PATCH 21/23] can: isotp: change return type of functions to void
 
 The return values of some functions have never been used and needed.
 Make those functions void to remove unused return values.
@@ -12,10 +12,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 31 insertions(+), 36 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index e3c9310..991d1cc 100644
+index b86464d..72a07f1 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -286,7 +286,7 @@ static enum hrtimer_restart isotp_rx_timer_handler(struct hrtimer *hrtimer)
+@@ -285,7 +285,7 @@ static enum hrtimer_restart isotp_rx_timer_handler(struct hrtimer *hrtimer)
  	return HRTIMER_NORESTART;
  }
  
@@ -24,7 +24,7 @@ index e3c9310..991d1cc 100644
  {
  	struct net_device *dev;
  	struct sk_buff *nskb;
-@@ -297,22 +297,22 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -296,22 +296,22 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  
  	/* no creation of flow control frames in listen mode */
  	if (so->opt.flags & CAN_ISOTP_LISTEN_MODE)
@@ -51,15 +51,15 @@ index e3c9310..991d1cc 100644
  	}
  
  	csx->can_iif = dev->ifindex;
-@@ -357,7 +357,6 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -356,7 +356,6 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  	hrtimer_start(&so->rxtimer,
- 		      ktime_set(ISOTP_FC_TIMEOUT, so->frame_txtime),
+ 		      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
  		      HRTIMER_MODE_REL_SOFT);
 -	return 0;
  }
  
  static void isotp_rcv_skb(struct sk_buff *skb, struct sock *sk)
-@@ -447,14 +446,14 @@ static bool chk_pad_fail(struct isotp_sock *so, struct canfd_frame *cf,
+@@ -446,14 +445,14 @@ static bool chk_pad_fail(struct isotp_sock *so, struct canfd_frame *cf,
  
  static void isotp_send_cframe(struct isotp_sock *so);
  
@@ -76,7 +76,7 @@ index e3c9310..991d1cc 100644
  
  	hrtimer_cancel(&so->txtimer);
  
-@@ -463,7 +462,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -462,7 +461,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  	 */
  	if (READ_ONCE(so->tx.state) != ISOTP_WAIT_FC &&
  	    READ_ONCE(so->tx.state) != ISOTP_WAIT_FIRST_FC)
@@ -85,7 +85,7 @@ index e3c9310..991d1cc 100644
  
  	if ((cf->len < ae + FC_CONTENT_SZ) ||
  	    ((so->opt.flags & ISOTP_CHECK_PADDING) &&
-@@ -477,7 +476,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -476,7 +475,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  		/* set to IDLE after publishing tx_result */
  		smp_store_release(&so->tx.state, ISOTP_IDLE);
  		wake_up_interruptible(&so->wait);

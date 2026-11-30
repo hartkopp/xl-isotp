@@ -1,7 +1,7 @@
-From 35ab245373c64a91263dbf287d384cc0b45e84ca Mon Sep 17 00:00:00 2001
+From 3e38017ce3713aaecbeadef655843081fc374d32 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 29 Dec 2025 21:12:20 +0100
-Subject: [PATCH 12/22] can: isotp: drop FF frames with invalid length
+Subject: [PATCH 13/23] can: isotp: drop FF frames with invalid length
  extension
 
 The FF data length usually consists of 12 bits for values up to 4095 byte.
@@ -19,7 +19,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 798c1b4..e73e996 100644
+index 1be88d3..a9fae8b 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -607,6 +607,10 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)

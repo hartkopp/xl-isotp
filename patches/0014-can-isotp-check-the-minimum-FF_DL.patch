@@ -1,7 +1,7 @@
-From 05167d6888d548ceed61900cb8798b1638f61e29 Mon Sep 17 00:00:00 2001
+From 3024ebaa226e1d6aaaabcd5de7c4ff8271000135 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 21 Nov 2026 08:44:26 +0000
-Subject: [PATCH 13/22] can: isotp: check the minimum FF_DL
+Subject: [PATCH 14/23] can: isotp: check the minimum FF_DL
 
 ISO 15765-2 requires FF_DL >= FF_DLmin: a PDU that fits into a SF must
 not be segmented.
@@ -27,7 +27,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 7 insertions(+), 4 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index e73e996..e1e6f94 100644
+index a9fae8b..d534f6f 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -579,8 +579,8 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,

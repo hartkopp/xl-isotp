@@ -1,7 +1,7 @@
-From 4a8d1d1ee10dcd2eedd72f4485136f855d303be3 Mon Sep 17 00:00:00 2001
+From da5226dd38f330b2ed20442f8898533eee1a9f64 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 13 Jul 2026 14:23:43 +0200
-Subject: [PATCH 16/22] can: isotp: rename rx_lock as it has become state
+Subject: [PATCH 17/23] can: isotp: rename rx_lock as it has become state
  machine lock
 
 rx_lock has been used to lock some receive path functionalities.
@@ -17,10 +17,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 29 insertions(+), 28 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 0780a0e..1590627 100644
+index d556f41..33f47bf 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -182,7 +182,7 @@ struct isotp_sock {
+@@ -181,7 +181,7 @@ struct isotp_sock {
  	struct tpcon rx, tx;
  	struct list_head notifier;
  	wait_queue_head_t wait;
@@ -75,7 +75,7 @@ index 0780a0e..1590627 100644
  	 * is enough: so->tx.state can't have flipped to ISOTP_SENDING for
  	 * a new claim while we're still in here
  	 */
-@@ -1062,13 +1063,13 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+@@ -1063,13 +1064,13 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
  	hrtimer_start(&so->txfrtimer, so->tx_gap, HRTIMER_MODE_REL_SOFT);
  
  out_unlock:
@@ -91,7 +91,7 @@ index 0780a0e..1590627 100644
   *
   * tx.state is acquired before tx_gen. Common sequence in isotp_tx_gen_done().
   * cmpxchg() only orders itself, not the two preceding loads.
-@@ -1157,15 +1158,15 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -1158,15 +1159,15 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	if (!READ_ONCE(so->bound) || READ_ONCE(so->tx.state) == ISOTP_SHUTDOWN)
  		return -EADDRNOTAVAIL;
  
@@ -110,7 +110,7 @@ index 0780a0e..1590627 100644
  
  		/* we do not support multiple buffers - for now */
  		if (msg->msg_flags & MSG_DONTWAIT)
-@@ -1194,7 +1195,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -1195,7 +1196,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	smp_wmb(); /* see smp_load_acquire() in isotp_tx_[timeout|gen_done] */
  	WRITE_ONCE(so->tx.state, ISOTP_SENDING);
  	WRITE_ONCE(so->cfecho, 0);
@@ -136,7 +136,7 @@ index 0780a0e..1590627 100644
  		wake_up_interruptible(&so->wait);
 @@ -1346,7 +1347,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	WRITE_ONCE(so->tx.state, new_state);
- 	hrtimer_start(tx_hrt, ktime_set(hrtimer_sec, so->frame_txtime),
+ 	hrtimer_start(tx_hrt, ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
  		      HRTIMER_MODE_REL_SOFT);
 -	spin_unlock_bh(&so->rx_lock);
 +	spin_unlock_bh(&so->sm_lock);
