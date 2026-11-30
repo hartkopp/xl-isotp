@@ -1,23 +1,23 @@
-From bec917f4168d172c8f358061a3e5de502bc01da9 Mon Sep 17 00:00:00 2001
+From 748101e04346ce995f0469dc3f802d9af68a7936 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 14:52:19 +0100
-Subject: [PATCH 24/28] can: isotp: move common definitions to separate header
+Subject: [PATCH 25/29] can: isotp: move common definitions to separate header
  file
 
 Create a new isotp_defines.h which is used by the upcoming code split.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- net/can/isotp/isotp.c         | 103 +-----------------------------
- net/can/isotp/isotp_defines.h | 116 ++++++++++++++++++++++++++++++++++
- 2 files changed, 117 insertions(+), 102 deletions(-)
+ net/can/isotp/isotp.c         | 102 +-----------------------------
+ net/can/isotp/isotp_defines.h | 115 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 116 insertions(+), 101 deletions(-)
  create mode 100644 net/can/isotp/isotp_defines.h
 
 diff --git a/net/can/isotp/isotp.c b/net/can/isotp/isotp.c
-index 330832e..d6c982e 100644
+index 58807dd..d09594f 100644
 --- a/net/can/isotp/isotp.c
 +++ b/net/can/isotp/isotp.c
-@@ -73,119 +73,18 @@
+@@ -73,118 +73,18 @@
  #include <net/can.h>
  #include <net/sock.h>
  #include <net/net_namespace.h>
@@ -74,8 +74,7 @@ index 330832e..d6c982e 100644
 -#define ISOTP_FC_WT 1		/* wait */
 -#define ISOTP_FC_OVFLW 2	/* overflow */
 -
--#define ISOTP_FC_TIMEOUT 1	/* 1 sec */
--#define ISOTP_ECHO_TIMEOUT 2	/* 2 secs */
+-#define ISOTP_TIMEOUT 1		/* 1 sec (N_As, N_Bs, N_Cr) */
 -#define ISOTP_MAX_FRAME_TXTIME_NS NSEC_PER_SEC /* N_As/N_Ar timeout */
 -
 -/* so->tx_result[so->tx_gen % ISOTP_TX_RESULT_SLOTS] holds the packed value
@@ -140,10 +139,10 @@ index 330832e..d6c982e 100644
  static struct isotp_sock *isotp_busy_notifier;
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
 new file mode 100644
-index 0000000..b853328
+index 0000000..5223cc5
 --- /dev/null
 +++ b/net/can/isotp/isotp_defines.h
-@@ -0,0 +1,116 @@
+@@ -0,0 +1,115 @@
 +/* SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause) */
 +/* Copyright and detailed license information see isotp.c */
 +
@@ -198,8 +197,7 @@ index 0000000..b853328
 +#define ISOTP_FC_WT 1		/* wait */
 +#define ISOTP_FC_OVFLW 2	/* overflow */
 +
-+#define ISOTP_FC_TIMEOUT 1	/* 1 sec */
-+#define ISOTP_ECHO_TIMEOUT 2	/* 2 secs */
++#define ISOTP_TIMEOUT 1		/* 1 sec (N_As, N_Bs, N_Cr) */
 +#define ISOTP_MAX_FRAME_TXTIME_NS NSEC_PER_SEC /* N_As/N_Ar timeout */
 +
 +/* so->tx_result[so->tx_gen % ISOTP_TX_RESULT_SLOTS] holds the packed value

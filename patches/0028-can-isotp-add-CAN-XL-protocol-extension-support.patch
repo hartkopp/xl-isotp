@@ -1,7 +1,7 @@
-From 47c05b4afeb96800357357ed124beeecf0e1a853 Mon Sep 17 00:00:00 2001
+From 6fd3052d372899de8367a6fee9a1f04d0ce3270f Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 12:26:22 +0200
-Subject: [PATCH 27/28] can: isotp: add CAN XL protocol extension support
+Subject: [PATCH 28/29] can: isotp: add CAN XL protocol extension support
 
 Changes for CAN XL:
 
@@ -27,10 +27,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  7 files changed, 413 insertions(+), 44 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index 1cbe488..81e9c4d 100644
+index 7d1e4e3..44757a5 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
-@@ -293,6 +293,91 @@ where the ``can_isotp_ll_options`` structure has the following contents:
+@@ -294,6 +294,91 @@ where the ``can_isotp_ll_options`` structure has the following contents:
    The ``CANFD_FDF`` marker is always added for CAN FD traffic, so that
    ``getsockopt()`` returns the flags of the created CAN FD frames.
  
@@ -123,7 +123,7 @@ index 1cbe488..81e9c4d 100644
  ~~~~~~~~~~~~~~~~~~
  
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
-index 73d0dca..0de2cc0 100644
+index 4c5d129..f76701a 100644
 --- a/include/uapi/linux/can/isotp.h
 +++ b/include/uapi/linux/can/isotp.h
 @@ -67,6 +67,8 @@
@@ -377,7 +377,7 @@ index 4829af5..35b7583 100644
  	so->tx.state = ISOTP_IDLE;
  
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
-index 41ddb4d..191e80e 100644
+index 4908980..120e3f3 100644
 --- a/net/can/isotp/isotp_defines.h
 +++ b/net/can/isotp/isotp_defines.h
 @@ -31,6 +31,16 @@
@@ -410,7 +410,7 @@ index 41ddb4d..191e80e 100644
  #define FF_PCI_SZ12 2	/* size of FirstFrame PCI including 12 bit FF_DL */
  #define FF_PCI_SZ32 6	/* size of FirstFrame PCI including 32 bit FF_DL */
  #define FC_CONTENT_SZ 3	/* flow control content size in byte (FS/BS/STmin) */
-@@ -83,9 +95,9 @@ struct tpcon {
+@@ -82,9 +94,9 @@ struct tpcon {
  	unsigned int len;
  	unsigned int idx;
  	u32 state;
@@ -421,7 +421,7 @@ index 41ddb4d..191e80e 100644
  	u8 sbuf[DEFAULT_MAX_PDU_SIZE];
  };
  
-@@ -97,12 +109,15 @@ struct isotp_sock {
+@@ -96,12 +108,15 @@ struct isotp_sock {
  	netdevice_tracker dev_tracker;
  	canid_t txid;
  	canid_t rxid;
@@ -437,7 +437,7 @@ index 41ddb4d..191e80e 100644
  	u32 frame_txtime;
  	u32 force_tx_stmin;
  	u32 force_rx_stmin;
-@@ -116,4 +131,13 @@ struct isotp_sock {
+@@ -115,4 +130,13 @@ struct isotp_sock {
  	struct mutex conf_lock; /* protects bind and sockopts */
  };
  
@@ -467,10 +467,10 @@ index fe464bf..906b637 100644
 +
  #endif /* _ISOTP_PROTOCOL_H_ */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
-index e217449..dbc864f 100644
+index 31bd39a..c28405c 100644
 --- a/net/can/isotp/protocolrx.c
 +++ b/net/can/isotp/protocolrx.c
-@@ -274,9 +274,12 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
+@@ -275,9 +275,12 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
  		return;
  
  	/* get the used sender LL_DL from the (first) CAN frame data length */
@@ -485,7 +485,7 @@ index e217449..dbc864f 100644
  	if (datalen != so->rx.ll_dl)
  		return;
  
-@@ -304,7 +307,7 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
+@@ -305,7 +308,7 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
  	if (so->rx.ll_dl == CAN_ISOTP_MIN_TX_DL)
  		sf_max = CAN_ISOTP_MIN_TX_DL - SF_PCI_SZ4 - ae;
  	else
@@ -494,7 +494,7 @@ index e217449..dbc864f 100644
  
  	if (so->rx.len <= sf_max)
  		return;
-@@ -446,18 +449,62 @@ static void isotp_rcv_cf(struct sock *sk, u8 *data, unsigned int datalen,
+@@ -447,18 +450,62 @@ static void isotp_rcv_cf(struct sock *sk, u8 *data, unsigned int datalen,
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
  }
  
@@ -560,7 +560,7 @@ index e217449..dbc864f 100644
  		return NULL;
  
  	/* check for correct CAN CC/FD frame content */
-@@ -468,9 +515,9 @@ static u8 *isotp_check_frame_head(struct isotp_sock *so, struct sk_buff *skb,
+@@ -469,9 +516,9 @@ static u8 *isotp_check_frame_head(struct isotp_sock *so, struct sk_buff *skb,
  		return NULL;
  	}
  
@@ -572,7 +572,7 @@ index e217449..dbc864f 100644
  }
  
  void isotp_rcv(struct sk_buff *skb, void *skdata)
-@@ -523,7 +570,7 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -524,7 +571,7 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  		 *
  		 * As we do not have a rx.ll_dl configuration, we can only test
  		 * if the CAN frames payload length matches the LL_DL == 8
@@ -581,7 +581,7 @@ index e217449..dbc864f 100644
  		 */
  
  		/* get the SF_DL from the N_PCI byte */
-@@ -532,22 +579,28 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -533,22 +580,28 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  		if (datalen <= CAN_MAX_DLEN) {
  			isotp_rcv_sf(sk, data, datalen,
  				     SF_PCI_SZ4 + ae, skb, sf_dl);
@@ -626,7 +626,7 @@ index e217449..dbc864f 100644
  		break;
  
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index 4ef9c69..209b9df 100644
+index d65b471..a335d1a 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
 @@ -100,22 +100,44 @@ static bool isotp_tx_gen_done(struct isotp_sock *so, u32 gen)

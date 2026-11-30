@@ -1,13 +1,13 @@
-From 2181edc98b9155c660df89ac7bd3bf05e467ca09 Mon Sep 17 00:00:00 2001
+From b48ce49c20e13e3c22f5be82c7b25e0e3a6c4c5f Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
-Subject: [PATCH 07/22] can: isotp: add the frame transmission time to the
+Subject: [PATCH 07/29] can: isotp: add the frame transmission time to the
  protocol timeouts
 
 The frame_txtime element of struct can_isotp_options is documented as
 the frame transmission time (N_As/N_Ar). It is added to the gap between
 the consecutive frames in the tx path, but it is missing when the
-timeouts are started after the transmission of a CAN frame:
+timeouts are started with the transmission of a CAN frame:
 
 - isotp_send_fc() starts the rx timeout for the next consecutive frame
   without the transmission time of the flow control frame (N_Ar)
@@ -15,9 +15,14 @@ timeouts are started after the transmission of a CAN frame:
   without the transmission time of the first frame (N_As)
 
 Add so->frame_txtime to both timeouts to comply with the documentation
-in isotp.h. The local echo timeout for single frames and first frames
-without flow control uses the same timer start in isotp_sendmsg() and
-is extended by the frame transmission time as well.
+in isotp.h. The local echo timeouts are started with the transmission of
+the CAN frames as well and are extended by the frame transmission time
+too: for single frames and first frames without flow control in
+isotp_sendmsg() and for consecutive frames in isotp_rcv_fc(),
+isotp_rcv_echo() and isotp_txfr_timer_handler(). The flow control
+timeout after a completed block is started with the reception of the
+local echo of the last consecutive frame, i.e. after its transmission,
+and needs no extension.
 
 ISO 15765-2 defines a timeout of 1000 ms for N_As/N_Ar, i.e. for the
 transmission of a CAN frame on the sender and the receiver side. So far
@@ -29,7 +34,7 @@ configured with the CAN_ISOTP_TX_STMIN socket option and the
 CAN_ISOTP_FORCE_TXSTMIN flag.
 
 There is no separate timer for N_As/N_Ar, as the frame transmission
-time is covered by the protocol timeout that is started after the
+time is covered by the protocol timeout that is started with the
 transmission of the CAN frame.
 
 Reported-by: Wentian Ye <yewentian395@gmail.com>
@@ -38,11 +43,11 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
  Documentation/networking/iso15765-2.rst | 12 ++++++++----
  include/uapi/linux/can/isotp.h          |  1 +
- net/can/isotp.c                         | 11 +++++++++--
- 3 files changed, 18 insertions(+), 6 deletions(-)
+ net/can/isotp.c                         | 20 +++++++++++++++-----
+ 3 files changed, 24 insertions(+), 9 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index badcd16..1962209 100644
+index badcd16..191580c 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -208,10 +208,14 @@ where the ``can_isotp_options`` structure has the following contents:
@@ -59,8 +64,8 @@ index badcd16..1962209 100644
 +  ``CAN_ISOTP_FRAME_TXTIME_ZERO`` macro (equal to 0xFFFFFFFF) shall be used.
 +  The frame transmission time is limited to the N_As/N_Ar timeout of 1 s
 +  (1000000000 ns) defined in the ISO standard. It is added to the gap between
-+  the consecutive frames and to the protocol timeouts that are started after
-+  the transmission of a CAN frame.
++  the consecutive frames and to the timeouts that are started with the
++  transmission of a CAN frame.
  
  * ``ext_address``: extended addressing byte, used if the
    ``CAN_ISOTP_EXTEND_ADDR`` flag is specified.
@@ -77,7 +82,7 @@ index bd99091..a2e5aa6 100644
  	__u8  ext_address;	/* set address for extended addressing	*/
  				/* __u8 value : extended address	*/
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 7b88b3a..ce541e5 100644
+index 7b88b3a..18b1e81 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -127,6 +127,7 @@ MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "
@@ -98,7 +103,37 @@ index 7b88b3a..ce541e5 100644
  		      HRTIMER_MODE_REL_SOFT);
  	return 0;
  }
-@@ -1329,7 +1331,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -510,7 +512,8 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+ 		so->tx.bs = 0;
+ 		WRITE_ONCE(so->tx.state, ISOTP_SENDING);
+ 		/* send CF frame and enable echo timeout handling */
+-		hrtimer_start(&so->echotimer, ktime_set(ISOTP_ECHO_TIMEOUT, 0),
++		hrtimer_start(&so->echotimer,
++			      ktime_set(ISOTP_ECHO_TIMEOUT, so->frame_txtime),
+ 			      HRTIMER_MODE_REL_SOFT);
+ 		isotp_send_cframe(so);
+ 		break;
+@@ -1037,7 +1040,8 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+ 	/* no gap between data frames needed => use burst mode */
+ 	if (!so->tx_gap) {
+ 		/* enable echo timeout handling */
+-		hrtimer_start(&so->echotimer, ktime_set(ISOTP_ECHO_TIMEOUT, 0),
++		hrtimer_start(&so->echotimer,
++			      ktime_set(ISOTP_ECHO_TIMEOUT, so->frame_txtime),
+ 			      HRTIMER_MODE_REL_SOFT);
+ 		isotp_send_cframe(so);
+ 		goto out_unlock;
+@@ -1111,7 +1115,8 @@ static enum hrtimer_restart isotp_txfr_timer_handler(struct hrtimer *hrtimer)
+ 					     txfrtimer);
+ 
+ 	/* start echo timeout handling and cover below protocol error */
+-	hrtimer_start(&so->echotimer, ktime_set(ISOTP_ECHO_TIMEOUT, 0),
++	hrtimer_start(&so->echotimer,
++		      ktime_set(ISOTP_ECHO_TIMEOUT, so->frame_txtime),
+ 		      HRTIMER_MODE_REL_SOFT);
+ 
+ 	/* cfecho should be consumed by isotp_rcv_echo() here */
+@@ -1329,7 +1334,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	}
  	/* WAIT_FIRST_FC for standard FF, else stays ISOTP_SENDING */
  	WRITE_ONCE(so->tx.state, new_state);
@@ -107,7 +142,7 @@ index 7b88b3a..ce541e5 100644
  		      HRTIMER_MODE_REL_SOFT);
  	spin_unlock_bh(&so->rx_lock);
  
-@@ -1747,6 +1749,11 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+@@ -1747,6 +1752,11 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
  		if (hweight32(opt->flags & ISOTP_ALL_BC_FLAGS) > 1)
  			return -EINVAL;
  

@@ -1,7 +1,7 @@
-From 5025bd9592b80c867b6e09d3b9858fd1b4fb53f1 Mon Sep 17 00:00:00 2001
+From fd440399a01c876e913a00c1f40e7370431afa49 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 18:43:55 +0100
-Subject: [PATCH 26/28] can: isotp: rework CAN frame structure access for CAN
+Subject: [PATCH 27/29] can: isotp: rework CAN frame structure access for CAN
  XL
 
 As the layout of struct can[fd]_frame and struct canxl_frame differs all
@@ -24,7 +24,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  4 files changed, 312 insertions(+), 185 deletions(-)
 
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
-index b853328..41ddb4d 100644
+index 5223cc5..4908980 100644
 --- a/net/can/isotp/isotp_defines.h
 +++ b/net/can/isotp/isotp_defines.h
 @@ -36,6 +36,9 @@
@@ -53,7 +53,7 @@ index 3deaf36..fe464bf 100644
 +
  #endif /* _ISOTP_PROTOCOL_H_ */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
-index 925003f..e217449 100644
+index 145996b..31bd39a 100644
 --- a/net/can/isotp/protocolrx.c
 +++ b/net/can/isotp/protocolrx.c
 @@ -79,27 +79,27 @@ u8 padlen(u8 datalen)
@@ -163,7 +163,7 @@ index 925003f..e217449 100644
  	case ISOTP_FC_CTS:
  		so->tx.bs = 0;
  		WRITE_ONCE(so->tx.state, ISOTP_SENDING);
-@@ -224,8 +226,8 @@ static void isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -225,8 +227,8 @@ static void isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  	}
  }
  
@@ -174,7 +174,7 @@ index 925003f..e217449 100644
  {
  	struct isotp_sock *so = isotp_sk(sk);
  	struct sk_buff *nskb;
-@@ -233,11 +235,11 @@ static void isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
+@@ -234,11 +236,11 @@ static void isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
  	hrtimer_cancel(&so->rxtimer);
  	WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
@@ -188,7 +188,7 @@ index 925003f..e217449 100644
  		/* malformed PDU - report 'not a data message' */
  		sk->sk_err = EBADMSG;
  		if (!sock_flag(sk, SOCK_DEAD))
-@@ -245,20 +247,21 @@ static void isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
+@@ -246,20 +248,21 @@ static void isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
  		return;
  	}
  
@@ -213,7 +213,7 @@ index 925003f..e217449 100644
  	unsigned int sf_max;
  	int i;
  	int ff_pci_sz;
-@@ -266,26 +269,30 @@ static void isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -267,26 +270,30 @@ static void isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  	hrtimer_cancel(&so->rxtimer);
  	WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
@@ -253,7 +253,7 @@ index 925003f..e217449 100644
  		ff_pci_sz = FF_PCI_SZ32;
  
  		/* unneeded escape sequence => ignore PDU according to spec */
-@@ -326,7 +333,7 @@ static void isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -327,7 +334,7 @@ static void isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  	/* copy the first received data bytes */
  	so->rx.idx = 0;
  	for (i = ae + ff_pci_sz; i < so->rx.ll_dl; i++)
@@ -262,7 +262,7 @@ index 925003f..e217449 100644
  
  	/* initial setup for this pdu reception */
  	so->rx.sn = 1;
-@@ -340,23 +347,24 @@ static void isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -341,23 +348,24 @@ static void isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
  }
  
@@ -291,7 +291,7 @@ index 925003f..e217449 100644
  			return;
  	}
  
-@@ -381,7 +389,7 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -382,7 +390,7 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  	if (READ_ONCE(so->rx.state) != ISOTP_WAIT_DATA)
  		return;
  
@@ -300,7 +300,7 @@ index 925003f..e217449 100644
  		/* wrong sn detected - report 'illegal byte sequence' */
  		sk->sk_err = EILSEQ;
  		if (!sock_flag(sk, SOCK_DEAD))
-@@ -394,8 +402,8 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -395,8 +403,8 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  	so->rx.sn++;
  	so->rx.sn %= 16;
  
@@ -311,7 +311,7 @@ index 925003f..e217449 100644
  		if (so->rx.idx >= so->rx.len)
  			break;
  	}
-@@ -405,7 +413,7 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -406,7 +414,7 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  		WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
  		if ((so->opt.flags & ISOTP_CHECK_PADDING) &&
@@ -320,7 +320,7 @@ index 925003f..e217449 100644
  			/* malformed PDU - report 'not a data message' */
  			sk->sk_err = EBADMSG;
  			if (!sock_flag(sk, SOCK_DEAD))
-@@ -438,39 +446,55 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -439,39 +447,55 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
  }
  
@@ -391,7 +391,7 @@ index 925003f..e217449 100644
  
  	/* Make sure the state changes and data structures stay consistent at
  	 * CAN frame reception time: so->sm_lock serializes the rx path with
-@@ -491,7 +515,7 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -492,7 +516,7 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  	switch (n_pci_type) {
  	case N_PCI_FC:
  		/* tx path: flow control frame containing the FC parameters */
@@ -400,7 +400,7 @@ index 925003f..e217449 100644
  		break;
  
  	case N_PCI_SF:
-@@ -503,10 +527,11 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -504,10 +528,11 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  		 */
  
  		/* get the SF_DL from the N_PCI byte */
@@ -415,7 +415,7 @@ index 925003f..e217449 100644
  		} else {
  			if (can_is_canfd_skb(skb)) {
  				/* We have a CAN FD frame and CAN_DL is greater than 8:
-@@ -517,21 +542,23 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -518,21 +543,23 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  				 * the extended SF PCI info and get the real SF_DL
  				 * length value from the formerly first data byte.
  				 */
@@ -445,7 +445,7 @@ index 925003f..e217449 100644
  	}
  
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index 1fabe6e..4ef9c69 100644
+index 6c75020..d65b471 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
 @@ -97,20 +97,71 @@ static bool isotp_tx_gen_done(struct isotp_sock *so, u32 gen)
@@ -769,15 +769,14 @@ index 1fabe6e..4ef9c69 100644
  }
  
  void isotp_rcv_echo(struct sk_buff *skb, void *data)
-@@ -382,7 +463,6 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -383,14 +464,21 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	struct sk_buff *skb;
  	struct can_skb_ext *csx;
  	struct net_device *dev;
 -	struct canfd_frame *cf;
  	int ae;
  	int wait_tx_done;
- 	s64 hrtimer_sec = ISOTP_ECHO_TIMEOUT;
-@@ -390,7 +470,15 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+ 	struct hrtimer *tx_hrt = &so->echotimer;
  	u32 new_state = ISOTP_SENDING;
  	u32 my_gen;
  	u32 old_cfecho;
@@ -912,7 +911,7 @@ index 1fabe6e..4ef9c69 100644
  
  		if (isotp_bc_flags(so) == CAN_ISOTP_CF_BROADCAST) {
  			/* set timer for FC-less operation (N_As + N_Cs) */
-@@ -588,8 +681,6 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -587,8 +680,6 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	spin_unlock_bh(&so->sm_lock);
  
  	/* send the first or only CAN frame */
