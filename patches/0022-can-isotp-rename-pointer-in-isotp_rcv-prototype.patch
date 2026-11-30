@@ -1,4 +1,4 @@
-From f4866505bf8b9f5b8eed1e6a6da1c284944e7e7e Mon Sep 17 00:00:00 2001
+From eb60991e7b012a36b09af716731d0419160e4fa4 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:16:36 +0100
 Subject: [PATCH 22/23] can: isotp: rename pointer in isotp_rcv() prototype

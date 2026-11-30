@@ -1,4 +1,4 @@
-From b20490e80d2e1aa0c3ebd55f9c59dff895eaca40 Mon Sep 17 00:00:00 2001
+From 669f30e2d203bc0f7f4647881d6b360e6d6982af Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:37 +0000
 Subject: [PATCH 15/23] can: isotp: check the data length of the last CF

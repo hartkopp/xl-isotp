@@ -1,4 +1,4 @@
-From a52e765d7acfe98933f8d996efdd7cc9c3cec45c Mon Sep 17 00:00:00 2001
+From eaa5a4480a6f89197e5f96f784ed64cdab79cf49 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:36 +0000
 Subject: [PATCH 12/23] can: isotp: drop frames without N_PCI
@@ -8,12 +8,15 @@ the CAN frame data length. So frames with CAN_DL < ae + N_PCI_SZ are
 processed with the data bytes beyond CAN_DL, e.g. as SF, CF or FC.
 
 As the data of the CAN frame structure is always present, the reads stay
-within the skb. But with the zero-filled data from CAN drivers a frame
-with CAN_DL 0 was processed as SF with SF_DL 0, which terminated an
-ongoing reception.
+within the skb. But the processed values are no content of the received
+CAN frame, e.g. a frame with CAN_DL 0 was processed as SF with SF_DL 0
+from the zero-filled data of the CAN drivers.
 
-Drop these frames as they are no valid N_PDUs. As only invalid frames
-are affected, there is no Fixes tag.
+Drop these frames as they are no valid N_PDUs. The new check only
+ensures that the N_PCI (and the AE) is contained in the CAN frame. The
+content of the N_PCI is checked afterwards when the specific N_PDU type
+is processed. As only invalid frames are affected, there is no Fixes
+tag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

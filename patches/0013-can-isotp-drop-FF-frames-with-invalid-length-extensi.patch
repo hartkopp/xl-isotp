@@ -1,4 +1,4 @@
-From 849dd4c2289a8a64f9375a3e59988e76bc960291 Mon Sep 17 00:00:00 2001
+From 90a0e890e6ac86babf322310e0027e4ee9978d0a Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 29 Dec 2025 21:12:20 +0100
 Subject: [PATCH 13/23] can: isotp: drop FF frames with invalid length
