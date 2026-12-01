@@ -1,4 +1,4 @@
-From 25ad4331b093fa027f2913f87a9a6db07e83be72 Mon Sep 17 00:00:00 2001
+From 7d0c0bcd5fa706499c5323d1dea5dbdebd163b97 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:52:37 +0100
 Subject: [PATCH 20/29] can: isotp: rename checkpad functions returning bool

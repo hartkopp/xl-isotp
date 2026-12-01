@@ -1,4 +1,4 @@
-From 16b6c8240a2eb0ccccbf7a5a9f04339dd3c1299e Mon Sep 17 00:00:00 2001
+From d549c728c763d128aebc5c4efdbc5e041a620c25 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 28 Nov 2026 11:46:03 +0000
 Subject: [PATCH 06/29] can: isotp: add the frame transmission time to the CF

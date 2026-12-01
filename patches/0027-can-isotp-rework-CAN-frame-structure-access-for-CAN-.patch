@@ -1,4 +1,4 @@
-From fd440399a01c876e913a00c1f40e7370431afa49 Mon Sep 17 00:00:00 2001
+From db8a0341793f2835cca69ca0acb931e626f8eb4e Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 18:43:55 +0100
 Subject: [PATCH 27/29] can: isotp: rework CAN frame structure access for CAN

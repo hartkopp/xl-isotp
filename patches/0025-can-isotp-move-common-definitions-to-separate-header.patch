@@ -1,4 +1,4 @@
-From 748101e04346ce995f0469dc3f802d9af68a7936 Mon Sep 17 00:00:00 2001
+From c67460224323b3933e78d22f6af213af8a0ef8af Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 14:52:19 +0100
 Subject: [PATCH 25/29] can: isotp: move common definitions to separate header

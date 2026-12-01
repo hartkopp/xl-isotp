@@ -1,4 +1,4 @@
-From 78fc1d78da6c16029f5b5934226c06306fcf3593 Mon Sep 17 00:00:00 2001
+From 513acecabeba79d35274188f2db0e05539ace131 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 30 Nov 2026 10:02:53 +0000
 Subject: [PATCH 08/29] can: isotp: use the N_As timeout for the local echo

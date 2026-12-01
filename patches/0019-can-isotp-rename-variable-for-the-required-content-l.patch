@@ -1,4 +1,4 @@
-From c93327f568d4ad5025205ec4f590a68d5f4c9b7a Mon Sep 17 00:00:00 2001
+From d7de76152e66cab570e8eb9acbbf58a3f5f84e57 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:47:54 +0100
 Subject: [PATCH 19/29] can: isotp: rename variable for the required content

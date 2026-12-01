@@ -1,4 +1,4 @@
-From 532e2aa620dfeb4cf35ce0c26df234ac711840d9 Mon Sep 17 00:00:00 2001
+From e5d5c3026f340e3d90d47b7bc21fd3a60677a321 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 20:47:24 +0200
 Subject: [PATCH 29/29] can: isotp: add official support for 1-to-n multicast

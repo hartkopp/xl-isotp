@@ -7,7 +7,8 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 Mainline angekommen und hier nicht mehr enthalten.
 
 Die Patches 1 bis 23 entsprechen `75_net_next_v3`, also der als
-"[PATCH can-next v3 00/23]" verschickten Serie. Die Spalte "v2" nennt die
+"[PATCH can-next v4 00/23]" verschickten Serie (gegenüber v3 nur geänderte
+Commit-Messages der Patches 3, 11 und 14). Die Spalte "v2" nennt die
 Nummer des Patches in "[PATCH can-next v2 00/22]". Die Patches 24 bis 29
 teilen CAN_ISOTP auf und ergänzen CAN XL.
 
