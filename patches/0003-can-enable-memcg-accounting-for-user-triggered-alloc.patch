@@ -1,4 +1,4 @@
-From 0523129d1433d145ec8e2717f98599d070e92187 Mon Sep 17 00:00:00 2001
+From 997e35898fc74d3eac801bf93c13149d73acde50 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 7 Nov 2026 12:05:33 +0100
 Subject: [PATCH 03/23] can: enable memcg accounting for user triggered
@@ -64,8 +64,9 @@ socket. Without __GFP_HIGH the allocation fails at the limit, so the
 reception of the PDU fails, and it loses the access to the atomic
 reserves on systems without a memory limit as well. This buffer is only
 used when the administrator has increased the max_pdu_size module
-parameter. The j1939 RX sessions are allocated in softirq context
-before a socket is involved and can not be attributed to a process.
+parameter. The j1939 RX sessions are allocated in softirq context and
+can not be attributed to a single process, as their data is delivered
+to all matching sockets.
 The j1939 TX sessions only exist for the duration of a transfer and the
 can-gw jobs require CAP_NET_ADMIN in the initial user namespace, so
 they are not changed. The local j1939 ECUs created by bind() are

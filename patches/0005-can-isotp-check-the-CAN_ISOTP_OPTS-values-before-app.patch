@@ -1,4 +1,4 @@
-From daea3760b62ff586fa1698a741df0c5fe5687abf Mon Sep 17 00:00:00 2001
+From 265a89a2cb98b7389213f671f6d1294defacc265 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 05/23] can: isotp: check the CAN_ISOTP_OPTS values before

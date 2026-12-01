@@ -1,4 +1,4 @@
-From ec1481ed6a6be5ae809df3949f4f2d0aee3e7c95 Mon Sep 17 00:00:00 2001
+From ac3c5a96eb2c7cdc385c148abc5cf49440da914b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Nov 2026 11:00:14 +0000
 Subject: [PATCH 02/23] can: isotp: read socket options under conf_lock in
