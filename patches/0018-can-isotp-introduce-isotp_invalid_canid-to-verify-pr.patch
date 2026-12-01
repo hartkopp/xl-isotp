@@ -1,4 +1,4 @@
-From b4bc7e5f2b88c619e22918ab2d6e6d66f097d46c Mon Sep 17 00:00:00 2001
+From 0e48f64563b48ba7659e293554ae0ec08c769b3b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Wed, 3 Dec 2025 12:40:48 +0100
 Subject: [PATCH 18/23] can: isotp: introduce isotp_invalid_canid() to verify

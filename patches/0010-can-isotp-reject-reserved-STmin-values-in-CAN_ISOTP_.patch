@@ -1,4 +1,4 @@
-From 719d908ba4fab6355be5ebb340ea4dfed6be28a3 Mon Sep 17 00:00:00 2001
+From 474dfc03e99aee6db4f732b99d5cfb648830868a Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:56:13 +0000
 Subject: [PATCH 10/23] can: isotp: reject reserved STmin values in

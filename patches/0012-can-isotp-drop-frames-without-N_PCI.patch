@@ -1,4 +1,4 @@
-From eaa5a4480a6f89197e5f96f784ed64cdab79cf49 Mon Sep 17 00:00:00 2001
+From eb1b863d8015901511960d252aa36cdcdee5f97e Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:36 +0000
 Subject: [PATCH 12/23] can: isotp: drop frames without N_PCI

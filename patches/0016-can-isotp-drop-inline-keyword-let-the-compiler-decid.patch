@@ -1,4 +1,4 @@
-From 55d14253c6fc5592145b2444f0ee789ec5ab12e9 Mon Sep 17 00:00:00 2001
+From e88df740b8c163a3722c618e90dc2d5b93493f69 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Wed, 18 Nov 2026 12:00:59 +0000
 Subject: [PATCH 16/23] can: isotp: drop inline keyword, let the compiler

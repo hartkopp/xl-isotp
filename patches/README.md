@@ -6,9 +6,11 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 (RTNL-Stalls, CAN_ISOTP- und netlink-Fixes) sind über den net-Tree in
 Mainline angekommen und hier nicht mehr enthalten.
 
-Der Stand entspricht `75_can_next` nach dem Sashiko-Review von v2 und wurde
-als "[PATCH can-next v3 00/23]" verschickt. Die Spalte "v2" nennt die
-Nummer des Patches in "[PATCH can-next v2 00/22]".
+Der Stand entspricht `75_can_next` und wurde als "[PATCH can-next v4
+00/23]" verschickt. Gegenüber v3 ändern sich nach dem Sashiko-Review nur
+die Commit-Messages der Patches 3, 11 und 14, der Code ist unverändert.
+Die Spalte "v2" nennt die Nummer des Patches in "[PATCH can-next v2
+00/22]".
 
 ## Patches 1 bis 3: Rest der bisherigen Serie
 
