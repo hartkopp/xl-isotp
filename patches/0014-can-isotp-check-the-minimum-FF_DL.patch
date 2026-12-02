@@ -1,4 +1,4 @@
-From f24d028d5a4054d852aaf70f8bc63bfb2bce833f Mon Sep 17 00:00:00 2001
+From 516957e2f463b85d05d135655bbb1c0a4bca04d9 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 21 Nov 2026 08:44:26 +0000
 Subject: [PATCH 14/23] can: isotp: check the minimum FF_DL
@@ -28,10 +28,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 7 insertions(+), 4 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index a9fae8b..d534f6f 100644
+index 4dcf302..940ddd6 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -579,8 +579,8 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
+@@ -591,8 +591,8 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
  static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  {
  	struct isotp_sock *so = isotp_sk(sk);
@@ -41,7 +41,7 @@ index a9fae8b..d534f6f 100644
  	int ff_pci_sz;
  
  	hrtimer_cancel(&so->rxtimer);
-@@ -613,10 +613,13 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -625,10 +625,13 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  			return 1;
  	}
  

@@ -1,4 +1,4 @@
-From ad2b74aebd8ccf07c21ae4808f65b5b725c7728a Mon Sep 17 00:00:00 2001
+From bb77808e4bde0dedfa9b2a968a350f1c21c5227d Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 12:48:49 +0000
 Subject: [PATCH 11/23] can: isotp: ignore CAN_ISOTP_CHK_PAD_DATA without
@@ -26,10 +26,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index b4d0325..141ecc8 100644
+index 8a563b2..b8f70bd 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -425,8 +425,8 @@ static int check_pad(struct isotp_sock *so, struct canfd_frame *cf,
+@@ -432,8 +432,8 @@ static int check_pad(struct isotp_sock *so, struct canfd_frame *cf,
  		if (so->opt.flags & CAN_ISOTP_CHK_PAD_LEN)
  			return check_optimized(cf, start_index);
  

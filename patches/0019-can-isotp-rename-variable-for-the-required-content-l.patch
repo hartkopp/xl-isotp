@@ -1,4 +1,4 @@
-From db965959f091026fa2f8c621cc13d3e8217424d8 Mon Sep 17 00:00:00 2001
+From aa424efd92460fb326a5086d67cb8e7936ec9e92 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:47:54 +0100
 Subject: [PATCH 19/23] can: isotp: rename variable for the required content
@@ -13,10 +13,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+), 4 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 2005348..f629a30 100644
+index b5e7a28..b8a5ae7 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -866,13 +866,13 @@ static void isotp_fill_dataframe(struct canfd_frame *cf, struct isotp_sock *so,
+@@ -878,13 +878,13 @@ static void isotp_fill_dataframe(struct canfd_frame *cf, struct isotp_sock *so,
  {
  	int pcilen = N_PCI_SZ + ae + off;
  	int space = so->tx.ll_dl - pcilen;
@@ -33,7 +33,7 @@ index 2005348..f629a30 100644
  		if (so->opt.flags & CAN_ISOTP_TX_PADDING) {
  			/* user requested padding */
  			cf->len = padlen(cf->len);
-@@ -885,7 +885,7 @@ static void isotp_fill_dataframe(struct canfd_frame *cf, struct isotp_sock *so,
+@@ -897,7 +897,7 @@ static void isotp_fill_dataframe(struct canfd_frame *cf, struct isotp_sock *so,
  		}
  	}
  
