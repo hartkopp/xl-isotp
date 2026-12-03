@@ -1,23 +1,23 @@
-From c67460224323b3933e78d22f6af213af8a0ef8af Mon Sep 17 00:00:00 2001
+From 74a03a6d009f4d3b51228acb845a0ab904aa9e36 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 14:52:19 +0100
-Subject: [PATCH 25/29] can: isotp: move common definitions to separate header
+Subject: [PATCH 26/30] can: isotp: move common definitions to separate header
  file
 
 Create a new isotp_defines.h which is used by the upcoming code split.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- net/can/isotp/isotp.c         | 102 +-----------------------------
- net/can/isotp/isotp_defines.h | 115 ++++++++++++++++++++++++++++++++++
- 2 files changed, 116 insertions(+), 101 deletions(-)
+ net/can/isotp/isotp.c         | 103 +-----------------------------
+ net/can/isotp/isotp_defines.h | 116 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 117 insertions(+), 102 deletions(-)
  create mode 100644 net/can/isotp/isotp_defines.h
 
 diff --git a/net/can/isotp/isotp.c b/net/can/isotp/isotp.c
-index 58807dd..d09594f 100644
+index c4080fe..c56d3c4 100644
 --- a/net/can/isotp/isotp.c
 +++ b/net/can/isotp/isotp.c
-@@ -73,118 +73,18 @@
+@@ -73,119 +73,18 @@
  #include <net/can.h>
  #include <net/sock.h>
  #include <net/net_namespace.h>
@@ -74,7 +74,7 @@ index 58807dd..d09594f 100644
 -#define ISOTP_FC_WT 1		/* wait */
 -#define ISOTP_FC_OVFLW 2	/* overflow */
 -
--#define ISOTP_TIMEOUT 1		/* 1 sec (N_As, N_Bs, N_Cr) */
+-#define ISOTP_TIMEOUT 1		/* 1 sec (N_As, N_Ar, N_Bs, N_Cr) */
 -#define ISOTP_MAX_FRAME_TXTIME_NS NSEC_PER_SEC /* N_As/N_Ar timeout */
 -
 -/* so->tx_result[so->tx_gen % ISOTP_TX_RESULT_SLOTS] holds the packed value
@@ -125,6 +125,7 @@ index 58807dd..d09594f 100644
 -	u32 force_tx_stmin;
 -	u32 force_rx_stmin;
 -	u32 cfecho; /* consecutive frame echo tag */
+-	u32 fcecho; /* flow control echo tag */
 -	u32 tx_gen; /* transfer generation, increased per new tx transfer */
 -	u32 tx_result[ISOTP_TX_RESULT_SLOTS]; /* per-generation result slots */
 -	struct tpcon rx, tx;
@@ -139,10 +140,10 @@ index 58807dd..d09594f 100644
  static struct isotp_sock *isotp_busy_notifier;
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
 new file mode 100644
-index 0000000..5223cc5
+index 0000000..9dd35e3
 --- /dev/null
 +++ b/net/can/isotp/isotp_defines.h
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,116 @@
 +/* SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause) */
 +/* Copyright and detailed license information see isotp.c */
 +
@@ -197,7 +198,7 @@ index 0000000..5223cc5
 +#define ISOTP_FC_WT 1		/* wait */
 +#define ISOTP_FC_OVFLW 2	/* overflow */
 +
-+#define ISOTP_TIMEOUT 1		/* 1 sec (N_As, N_Bs, N_Cr) */
++#define ISOTP_TIMEOUT 1		/* 1 sec (N_As, N_Ar, N_Bs, N_Cr) */
 +#define ISOTP_MAX_FRAME_TXTIME_NS NSEC_PER_SEC /* N_As/N_Ar timeout */
 +
 +/* so->tx_result[so->tx_gen % ISOTP_TX_RESULT_SLOTS] holds the packed value
@@ -248,6 +249,7 @@ index 0000000..5223cc5
 +	u32 force_tx_stmin;
 +	u32 force_rx_stmin;
 +	u32 cfecho; /* consecutive frame echo tag */
++	u32 fcecho; /* flow control echo tag */
 +	u32 tx_gen; /* transfer generation, increased per new tx transfer */
 +	u32 tx_result[ISOTP_TX_RESULT_SLOTS]; /* per-generation result slots */
 +	struct tpcon rx, tx;

@@ -1,7 +1,7 @@
-From b166d85d7230217b9914c41116cff028decbae22 Mon Sep 17 00:00:00 2001
+From a3a0165952bd8447b8f6600ee6631c3d85274d25 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:54:59 +0100
-Subject: [PATCH 24/29] can: isotp: move isotp.c into in separate directory
+Subject: [PATCH 25/30] can: isotp: move isotp.c into in separate directory
 
 With the introduction of the CAN XL support the isotp.c file has to be
 extended with additional protocol components (SF handling, variable

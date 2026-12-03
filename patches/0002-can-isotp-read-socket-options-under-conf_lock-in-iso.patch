@@ -1,7 +1,7 @@
-From 3f3efb51ba0f3b4578d6cb1b279649bc4ab85fdb Mon Sep 17 00:00:00 2001
+From ac3c5a96eb2c7cdc385c148abc5cf49440da914b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Nov 2026 11:00:14 +0000
-Subject: [PATCH 02/29] can: isotp: read socket options under conf_lock in
+Subject: [PATCH 02/30] can: isotp: read socket options under conf_lock in
  isotp_getsockopt()
 
 isotp_getsockopt() copies the CAN_ISOTP socket options to user space

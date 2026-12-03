@@ -1,20 +1,20 @@
-From 720c51997b58ac9c073beb21dc074b5cb81d8396 Mon Sep 17 00:00:00 2001
+From 5ff94a8ac1be816f4f1b9581ba4e666b671f41db Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 10:19:05 +0200
-Subject: [PATCH 26/29] can: isotp: split isotp code
+Subject: [PATCH 27/30] can: isotp: split isotp code
 
 Split code into core functions, hrtimer and RX/TX path functions.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
  net/can/isotp/Makefile         |    6 +-
- net/can/isotp/hrtimer.c        |  102 +++
- net/can/isotp/isotp.c          | 1267 +-------------------------------
+ net/can/isotp/hrtimer.c        |  101 +++
+ net/can/isotp/isotp.c          | 1292 +-------------------------------
  net/can/isotp/isotp_hrtimer.h  |   14 +
  net/can/isotp/isotp_protocol.h |   32 +
- net/can/isotp/protocolrx.c     |  541 ++++++++++++++
- net/can/isotp/protocoltx.c     |  677 +++++++++++++++++
- 7 files changed, 1374 insertions(+), 1265 deletions(-)
+ net/can/isotp/protocolrx.c     |  549 ++++++++++++++
+ net/can/isotp/protocoltx.c     |  695 +++++++++++++++++
+ 7 files changed, 1399 insertions(+), 1290 deletions(-)
  create mode 100644 net/can/isotp/hrtimer.c
  create mode 100644 net/can/isotp/isotp_hrtimer.h
  create mode 100644 net/can/isotp/isotp_protocol.h
@@ -37,10 +37,10 @@ index 186c6b8..f25d05b 100644
 +	isotp.o
 diff --git a/net/can/isotp/hrtimer.c b/net/can/isotp/hrtimer.c
 new file mode 100644
-index 0000000..4019ada
+index 0000000..f74ec0e
 --- /dev/null
 +++ b/net/can/isotp/hrtimer.c
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,101 @@
 +// SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause)
 +// Copyright and detailed license information see isotp.c
 +
@@ -133,8 +133,7 @@ index 0000000..4019ada
 +					     txfrtimer);
 +
 +	/* start echo timeout handling and cover below protocol error */
-+	hrtimer_start(&so->echotimer,
-+		      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
++	hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 +		      HRTIMER_MODE_REL_SOFT);
 +
 +	/* cfecho should be consumed by isotp_rcv_echo() here */
@@ -144,7 +143,7 @@ index 0000000..4019ada
 +	return HRTIMER_NORESTART;
 +}
 diff --git a/net/can/isotp/isotp.c b/net/can/isotp/isotp.c
-index d09594f..4829af5 100644
+index c56d3c4..4829af5 100644
 --- a/net/can/isotp/isotp.c
 +++ b/net/can/isotp/isotp.c
 @@ -1,19 +1,5 @@
@@ -203,7 +202,7 @@ index d09594f..4829af5 100644
  module_param(max_pdu_size, uint, 0444);
  MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "
  		 __stringify(DEFAULT_MAX_PDU_SIZE) ")");
-@@ -89,1252 +74,6 @@ static LIST_HEAD(isotp_notifier_list);
+@@ -89,1277 +74,6 @@ static LIST_HEAD(isotp_notifier_list);
  static DEFINE_SPINLOCK(isotp_notifier_lock);
  static struct isotp_sock *isotp_busy_notifier;
  
@@ -333,6 +332,10 @@ index d09594f..4829af5 100644
 -	}
 -
 -	csx->can_iif = dev->ifindex;
+-
+-	/* set uid in tx skb to identify the FC echo frame */
+-	can_set_skb_uid(csx);
+-
 -	nskb->dev = dev;
 -	can_skb_set_owner(nskb, sk);
 -	ncf = (struct canfd_frame *)nskb->data;
@@ -357,6 +360,9 @@ index d09594f..4829af5 100644
 -
 -	ncf->flags = so->ll.tx_flags;
 -
+-	/* set flow control echo tag to start the CF timeout */
+-	WRITE_ONCE(so->fcecho, csx->can_skb_uid);
+-
 -	can_send_ret = can_send(nskb, 1);
 -	if (can_send_ret)
 -		pr_notice_once("can-isotp: %s: can_send_ret %pe\n",
@@ -370,9 +376,8 @@ index d09594f..4829af5 100644
 -	/* reset last CF frame rx timestamp for rx stmin enforcement */
 -	so->lastrxcf_tstamp = ktime_set(0, 0);
 -
--	/* start rx timeout watchdog */
--	hrtimer_start(&so->rxtimer,
--		      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+-	/* start rx timeout watchdog for the FC transmission (N_Ar) */
+-	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_TIMEOUT, 0),
 -		      HRTIMER_MODE_REL_SOFT);
 -}
 -
@@ -472,7 +477,16 @@ index d09594f..4829af5 100644
 -	    READ_ONCE(so->tx.state) != ISOTP_WAIT_FIRST_FC)
 -		return;
 -
+-	/* stop the FC timeout (N_Bs). A FC that is received before the
+-	 * local echo of the FF confirms the transmission of the FF, so
+-	 * stop its echo timeout (N_As) as well. Only one of the timers is
+-	 * active, both are stopped before the state is checked again.
+-	 */
 -	hrtimer_cancel(&so->txtimer);
+-	if (READ_ONCE(so->tx.state) == ISOTP_WAIT_FIRST_FC) {
+-		hrtimer_cancel(&so->echotimer);
+-		WRITE_ONCE(so->cfecho, 0);
+-	}
 -
 -	/* isotp_tx_timeout() may have given up on this job while
 -	 * hrtimer_cancel() above waited for it to finish => recheck
@@ -529,8 +543,7 @@ index d09594f..4829af5 100644
 -		so->tx.bs = 0;
 -		WRITE_ONCE(so->tx.state, ISOTP_SENDING);
 -		/* send CF frame and enable echo timeout handling */
--		hrtimer_start(&so->echotimer,
--			      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+-		hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 -			      HRTIMER_MODE_REL_SOFT);
 -		isotp_send_cframe(so);
 -		break;
@@ -1017,7 +1030,7 @@ index d09594f..4829af5 100644
 -	struct isotp_sock *so = isotp_sk(sk);
 -	struct can_skb_ext *csx = can_skb_ext_find(skb);
 -
--	/* only handle my own local echo CF/SF skb's (no FF!) */
+-	/* only handle my own local echo skb's */
 -	if (skb->sk != sk)
 -		return;
 -
@@ -1029,6 +1042,16 @@ index d09594f..4829af5 100644
 -	 */
 -	spin_lock(&so->sm_lock);
 -
+-	/* the FC has been sent => start the CF timeout (N_Cr) */
+-	if (READ_ONCE(so->fcecho) == csx->can_skb_uid) {
+-		WRITE_ONCE(so->fcecho, 0);
+-		if (READ_ONCE(so->rx.state) == ISOTP_WAIT_DATA)
+-			hrtimer_start(&so->rxtimer,
+-				      ktime_set(ISOTP_TIMEOUT, 0),
+-				      HRTIMER_MODE_REL_SOFT);
+-		goto out_unlock;
+-	}
+-
 -	/* so->cfecho may since belong to a new transfer; recheck under lock */
 -	if (READ_ONCE(so->cfecho) != csx->can_skb_uid)
 -		goto out_unlock;
@@ -1036,8 +1059,15 @@ index d09594f..4829af5 100644
 -	/* cancel local echo timeout */
 -	hrtimer_cancel(&so->echotimer);
 -
--	/* local echo skb with consecutive frame has been consumed */
+-	/* local echo skb has been consumed */
 -	WRITE_ONCE(so->cfecho, 0);
+-
+-	/* the FF has been sent => start the FC timeout (N_Bs) */
+-	if (READ_ONCE(so->tx.state) == ISOTP_WAIT_FIRST_FC) {
+-		hrtimer_start(&so->txtimer, ktime_set(ISOTP_TIMEOUT, 0),
+-			      HRTIMER_MODE_REL_SOFT);
+-		goto out_unlock;
+-	}
 -
 -	/* claiming a transfer also takes so->sm_lock, so a plain recheck
 -	 * is enough: so->tx.state can't have flipped to ISOTP_SENDING for
@@ -1067,8 +1097,7 @@ index d09594f..4829af5 100644
 -	/* no gap between data frames needed => use burst mode */
 -	if (!so->tx_gap) {
 -		/* enable echo timeout handling */
--		hrtimer_start(&so->echotimer,
--			      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+-		hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 -			      HRTIMER_MODE_REL_SOFT);
 -		isotp_send_cframe(so);
 -		goto out_unlock;
@@ -1142,8 +1171,7 @@ index d09594f..4829af5 100644
 -					     txfrtimer);
 -
 -	/* start echo timeout handling and cover below protocol error */
--	hrtimer_start(&so->echotimer,
--		      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+-	hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 -		      HRTIMER_MODE_REL_SOFT);
 -
 -	/* cfecho should be consumed by isotp_rcv_echo() here */
@@ -1163,7 +1191,6 @@ index d09594f..4829af5 100644
 -	struct canfd_frame *cf;
 -	int ae;
 -	int wait_tx_done;
--	struct hrtimer *tx_hrt = &so->echotimer;
 -	u32 new_state = ISOTP_SENDING;
 -	u32 my_gen;
 -	u32 old_cfecho;
@@ -1276,7 +1303,7 @@ index d09594f..4829af5 100644
 -
 -	csx->can_iif = dev->ifindex;
 -
--	/* set uid in tx skb to identify CF echo frames */
+-	/* set uid in tx skb to identify the local echo frame */
 -	can_set_skb_uid(csx);
 -
 -	so->tx.len = size;
@@ -1338,11 +1365,8 @@ index d09594f..4829af5 100644
 -			/* standard flow control check */
 -			new_state = ISOTP_WAIT_FIRST_FC;
 -
--			/* select txtimer for the FC timeout */
--			tx_hrt = &so->txtimer;
--
--			/* no CF echo tag for isotp_rcv_echo() (FF-mode) */
--			WRITE_ONCE(so->cfecho, 0);
+-			/* set FF echo tag to start the FC timeout (FF-mode) */
+-			WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 -		}
 -	}
 -
@@ -1359,7 +1383,7 @@ index d09594f..4829af5 100644
 -	}
 -	/* WAIT_FIRST_FC for standard FF, else stays ISOTP_SENDING */
 -	WRITE_ONCE(so->tx.state, new_state);
--	hrtimer_start(tx_hrt, ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
+-	hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 -		      HRTIMER_MODE_REL_SOFT);
 -	spin_unlock_bh(&so->sm_lock);
 -
@@ -1386,7 +1410,7 @@ index d09594f..4829af5 100644
 -		}
 -
 -		/* no transmission -> no timeout monitoring */
--		hrtimer_cancel(tx_hrt);
+-		hrtimer_cancel(&so->echotimer);
 -		goto err_out_drop_locked;
 -	}
 -
@@ -1516,10 +1540,10 @@ index 0000000..3deaf36
 +#endif /* _ISOTP_PROTOCOL_H_ */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
 new file mode 100644
-index 0000000..145996b
+index 0000000..6f4b041
 --- /dev/null
 +++ b/net/can/isotp/protocolrx.c
-@@ -0,0 +1,541 @@
+@@ -0,0 +1,549 @@
 +// SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause)
 +// Copyright and detailed license information see isotp.c
 +
@@ -1659,7 +1683,16 @@ index 0000000..145996b
 +	    READ_ONCE(so->tx.state) != ISOTP_WAIT_FIRST_FC)
 +		return;
 +
++	/* stop the FC timeout (N_Bs). A FC that is received before the
++	 * local echo of the FF confirms the transmission of the FF, so
++	 * stop its echo timeout (N_As) as well. Only one of the timers is
++	 * active, both are stopped before the state is checked again.
++	 */
 +	hrtimer_cancel(&so->txtimer);
++	if (READ_ONCE(so->tx.state) == ISOTP_WAIT_FIRST_FC) {
++		hrtimer_cancel(&so->echotimer);
++		WRITE_ONCE(so->cfecho, 0);
++	}
 +
 +	/* isotp_tx_timeout() may have given up on this job while
 +	 * hrtimer_cancel() above waited for it to finish => recheck
@@ -1716,8 +1749,7 @@ index 0000000..145996b
 +		so->tx.bs = 0;
 +		WRITE_ONCE(so->tx.state, ISOTP_SENDING);
 +		/* send CF frame and enable echo timeout handling */
-+		hrtimer_start(&so->echotimer,
-+			      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
++		hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 +			      HRTIMER_MODE_REL_SOFT);
 +		isotp_send_cframe(so);
 +		break;
@@ -2063,10 +2095,10 @@ index 0000000..145996b
 +}
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
 new file mode 100644
-index 0000000..6c75020
+index 0000000..b7752b1
 --- /dev/null
 +++ b/net/can/isotp/protocoltx.c
-@@ -0,0 +1,677 @@
+@@ -0,0 +1,695 @@
 +// SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause)
 +// Copyright and detailed license information see isotp.c
 +
@@ -2196,6 +2228,10 @@ index 0000000..6c75020
 +	}
 +
 +	csx->can_iif = dev->ifindex;
++
++	/* set uid in tx skb to identify the FC echo frame */
++	can_set_skb_uid(csx);
++
 +	nskb->dev = dev;
 +	can_skb_set_owner(nskb, sk);
 +	ncf = (struct canfd_frame *)nskb->data;
@@ -2220,6 +2256,9 @@ index 0000000..6c75020
 +
 +	ncf->flags = so->ll.tx_flags;
 +
++	/* set flow control echo tag to start the CF timeout */
++	WRITE_ONCE(so->fcecho, csx->can_skb_uid);
++
 +	can_send_ret = can_send(nskb, 1);
 +	if (can_send_ret)
 +		pr_notice_once("can-isotp: %s: can_send_ret %pe\n",
@@ -2233,9 +2272,8 @@ index 0000000..6c75020
 +	/* reset last CF frame rx timestamp for rx stmin enforcement */
 +	so->lastrxcf_tstamp = ktime_set(0, 0);
 +
-+	/* start rx timeout watchdog */
-+	hrtimer_start(&so->rxtimer,
-+		      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
++	/* start rx timeout watchdog for the FC transmission (N_Ar) */
++	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_TIMEOUT, 0),
 +		      HRTIMER_MODE_REL_SOFT);
 +}
 +
@@ -2381,7 +2419,7 @@ index 0000000..6c75020
 +	struct isotp_sock *so = isotp_sk(sk);
 +	struct can_skb_ext *csx = can_skb_ext_find(skb);
 +
-+	/* only handle my own local echo CF/SF skb's (no FF!) */
++	/* only handle my own local echo skb's */
 +	if (skb->sk != sk)
 +		return;
 +
@@ -2393,6 +2431,16 @@ index 0000000..6c75020
 +	 */
 +	spin_lock(&so->sm_lock);
 +
++	/* the FC has been sent => start the CF timeout (N_Cr) */
++	if (READ_ONCE(so->fcecho) == csx->can_skb_uid) {
++		WRITE_ONCE(so->fcecho, 0);
++		if (READ_ONCE(so->rx.state) == ISOTP_WAIT_DATA)
++			hrtimer_start(&so->rxtimer,
++				      ktime_set(ISOTP_TIMEOUT, 0),
++				      HRTIMER_MODE_REL_SOFT);
++		goto out_unlock;
++	}
++
 +	/* so->cfecho may since belong to a new transfer; recheck under lock */
 +	if (READ_ONCE(so->cfecho) != csx->can_skb_uid)
 +		goto out_unlock;
@@ -2400,8 +2448,15 @@ index 0000000..6c75020
 +	/* cancel local echo timeout */
 +	hrtimer_cancel(&so->echotimer);
 +
-+	/* local echo skb with consecutive frame has been consumed */
++	/* local echo skb has been consumed */
 +	WRITE_ONCE(so->cfecho, 0);
++
++	/* the FF has been sent => start the FC timeout (N_Bs) */
++	if (READ_ONCE(so->tx.state) == ISOTP_WAIT_FIRST_FC) {
++		hrtimer_start(&so->txtimer, ktime_set(ISOTP_TIMEOUT, 0),
++			      HRTIMER_MODE_REL_SOFT);
++		goto out_unlock;
++	}
 +
 +	/* claiming a transfer also takes so->sm_lock, so a plain recheck
 +	 * is enough: so->tx.state can't have flipped to ISOTP_SENDING for
@@ -2431,8 +2486,7 @@ index 0000000..6c75020
 +	/* no gap between data frames needed => use burst mode */
 +	if (!so->tx_gap) {
 +		/* enable echo timeout handling */
-+		hrtimer_start(&so->echotimer,
-+			      ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
++		hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 +			      HRTIMER_MODE_REL_SOFT);
 +		isotp_send_cframe(so);
 +		goto out_unlock;
@@ -2455,7 +2509,6 @@ index 0000000..6c75020
 +	struct canfd_frame *cf;
 +	int ae;
 +	int wait_tx_done;
-+	struct hrtimer *tx_hrt = &so->echotimer;
 +	u32 new_state = ISOTP_SENDING;
 +	u32 my_gen;
 +	u32 old_cfecho;
@@ -2568,7 +2621,7 @@ index 0000000..6c75020
 +
 +	csx->can_iif = dev->ifindex;
 +
-+	/* set uid in tx skb to identify CF echo frames */
++	/* set uid in tx skb to identify the local echo frame */
 +	can_set_skb_uid(csx);
 +
 +	so->tx.len = size;
@@ -2630,11 +2683,8 @@ index 0000000..6c75020
 +			/* standard flow control check */
 +			new_state = ISOTP_WAIT_FIRST_FC;
 +
-+			/* select txtimer for the FC timeout */
-+			tx_hrt = &so->txtimer;
-+
-+			/* no CF echo tag for isotp_rcv_echo() (FF-mode) */
-+			WRITE_ONCE(so->cfecho, 0);
++			/* set FF echo tag to start the FC timeout (FF-mode) */
++			WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 +		}
 +	}
 +
@@ -2651,7 +2701,7 @@ index 0000000..6c75020
 +	}
 +	/* WAIT_FIRST_FC for standard FF, else stays ISOTP_SENDING */
 +	WRITE_ONCE(so->tx.state, new_state);
-+	hrtimer_start(tx_hrt, ktime_set(ISOTP_TIMEOUT, so->frame_txtime),
++	hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
 +		      HRTIMER_MODE_REL_SOFT);
 +	spin_unlock_bh(&so->sm_lock);
 +
@@ -2678,7 +2728,7 @@ index 0000000..6c75020
 +		}
 +
 +		/* no transmission -> no timeout monitoring */
-+		hrtimer_cancel(tx_hrt);
++		hrtimer_cancel(&so->echotimer);
 +		goto err_out_drop_locked;
 +	}
 +

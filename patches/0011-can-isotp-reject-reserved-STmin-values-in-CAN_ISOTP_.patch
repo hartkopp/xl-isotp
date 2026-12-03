@@ -1,7 +1,7 @@
-From 4b7de0a36ee2fe1065e3073ababde6e58bc27720 Mon Sep 17 00:00:00 2001
+From e0154bbdc1883f40f3a8067a85d61a46c1716916 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:56:13 +0000
-Subject: [PATCH 10/29] can: isotp: reject reserved STmin values in
+Subject: [PATCH 11/30] can: isotp: reject reserved STmin values in
  CAN_ISOTP_RECV_FC
 
 The STmin value of struct can_isotp_fc_options is sent in the flow
@@ -33,10 +33,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  3 files changed, 16 insertions(+), 8 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index e8288af..7d1e4e3 100644
+index bac298e..b901dab 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
-@@ -242,7 +242,7 @@ where the ``can_isotp_fc_options`` structure has the following contents:
+@@ -243,7 +243,7 @@ where the ``can_isotp_fc_options`` structure has the following contents:
  
  .. code-block:: C
  
@@ -45,7 +45,7 @@ index e8288af..7d1e4e3 100644
          u8 bs;
          u8 stmin;
          u8 wftmax;
-@@ -251,7 +251,8 @@ where the ``can_isotp_fc_options`` structure has the following contents:
+@@ -252,7 +252,8 @@ where the ``can_isotp_fc_options`` structure has the following contents:
  * ``bs``: blocksize provided in flow control frames.
  
  * ``stmin``: minimum separation time provided in flow control frames; can
@@ -74,10 +74,10 @@ index eb8b529..2970570 100644
  
  /* link layer default values => make use of Classical CAN frames */
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 992e8d0..b4d0325 100644
+index 811cbe8..570b4b8 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -1770,9 +1770,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+@@ -1796,9 +1796,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
  		break;
  	}
  

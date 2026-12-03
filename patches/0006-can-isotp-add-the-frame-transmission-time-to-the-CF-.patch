@@ -1,7 +1,7 @@
-From d549c728c763d128aebc5c4efdbc5e041a620c25 Mon Sep 17 00:00:00 2001
+From da4c26a1d7029878c86d3e8d0b30420d6642397d Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 28 Nov 2026 11:46:03 +0000
-Subject: [PATCH 06/29] can: isotp: add the frame transmission time to the CF
+Subject: [PATCH 06/30] can: isotp: add the frame transmission time to the CF
  broadcast gap
 
 With flow control the gap between the consecutive frames is the frame

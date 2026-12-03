@@ -1,7 +1,7 @@
-From e5d5c3026f340e3d90d47b7bc21fd3a60677a321 Mon Sep 17 00:00:00 2001
+From 908093465992e4a49c49fdd03cc02d9b44969953 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 20:47:24 +0200
-Subject: [PATCH 29/29] can: isotp: add official support for 1-to-n multicast
+Subject: [PATCH 30/30] can: isotp: add official support for 1-to-n multicast
  mode
 
 The 1-to-n multicast (aka First Frame without Flow Control) has already
@@ -31,7 +31,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  5 files changed, 37 insertions(+), 10 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index 44757a5..5dd9099 100644
+index a8b526d..cd929b5 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -196,18 +196,29 @@ where the ``can_isotp_options`` structure has the following contents:
@@ -85,7 +85,7 @@ index f76701a..c44d08a 100644
  /* protocol machine default values */
  
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
-index 120e3f3..54fbda4 100644
+index 31d6e23..7ba739f 100644
 --- a/net/can/isotp/isotp_defines.h
 +++ b/net/can/isotp/isotp_defines.h
 @@ -46,6 +46,7 @@
@@ -108,10 +108,10 @@ index 120e3f3..54fbda4 100644
  /* Flow Status given in FC frame */
  #define ISOTP_FC_CTS 0		/* clear to send */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
-index c28405c..4853adb 100644
+index b6dc591..6dc4fb0 100644
 --- a/net/can/isotp/protocolrx.c
 +++ b/net/can/isotp/protocolrx.c
-@@ -605,6 +605,12 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -613,6 +613,12 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  		}
  		break;
  
@@ -125,10 +125,10 @@ index c28405c..4853adb 100644
  		/* rx path: first frame */
  		isotp_rcv_ff(sk, data, datalen);
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index a335d1a..86b8ee4 100644
+index adc7d4b..9bc3731 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
-@@ -345,14 +345,19 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
+@@ -351,14 +351,19 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
  {
  	int ae = (so->opt.flags & CAN_ISOTP_EXTEND_ADDR) ? 1 : 0;
  	int ff_pci_sz;
@@ -149,7 +149,7 @@ index a335d1a..86b8ee4 100644
  		*(aepci + ae + 1) = 0;
  		*(aepci + ae + 2) = (u8)(so->tx.len >> 24) & 0xFFU;
  		*(aepci + ae + 3) = (u8)(so->tx.len >> 16) & 0xFFU;
-@@ -361,7 +366,7 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
+@@ -367,7 +372,7 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
  		ff_pci_sz = FF_PCI_SZ32;
  	} else {
  		/* use 12 bit FF_DL notation */
@@ -158,7 +158,7 @@ index a335d1a..86b8ee4 100644
  		*(aepci + ae + 1) = (u8)so->tx.len & 0xFFU;
  		ff_pci_sz = FF_PCI_SZ12;
  	}
-@@ -677,7 +682,8 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -698,7 +703,8 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  
  		so->tx.idx += so->tx.ll_dl - aepcilen;
  
