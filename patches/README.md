@@ -202,7 +202,8 @@ Die Festlegungen für CAN XL gelten unverändert:
 - Die Patches 1 bis 30 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4 und die
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 25 bis 27.
-- Die Patches 1 bis 24 sind übersetzt und getestet (siehe
-  `75_net_next_v3`).
-- Der Stand mit den Patches 25 bis 30 ist noch nicht übersetzt und nicht
-  zur Laufzeit getestet (can-tests `functest/isotp` ab fc06315).
+- Übersetzt und zur Laufzeit getestet: Funktionstests can-tests
+  `functest/isotp` (Branch `isotp_ft`, fc06315) mit 442 Tests alle
+  bestanden, einschließlich der Grenztests für N_As/N_Ar, N_Bs und N_Cr
+  mit tbf, nur die beiden bekannten netem-FINDINGs (TIM-ECHO-006/007,
+  Ursache `skb_orphan_partial()` in net/core).
