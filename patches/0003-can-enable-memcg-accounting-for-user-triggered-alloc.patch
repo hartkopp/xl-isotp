@@ -1,7 +1,7 @@
 From 997e35898fc74d3eac801bf93c13149d73acde50 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 7 Nov 2026 12:05:33 +0100
-Subject: [PATCH 03/23] can: enable memcg accounting for user triggered
+Subject: [PATCH 03/24] can: enable memcg accounting for user triggered
  allocations
 
 Unprivileged users can create CAN sockets and trigger allocations that

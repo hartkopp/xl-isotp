@@ -1,7 +1,7 @@
-From 59cd24103dac3b3c151aaecb844adc3f47d64673 Mon Sep 17 00:00:00 2001
+From dc188a5c160b37ffc0a43150563c5d68bbde8cc6 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:36 +0000
-Subject: [PATCH 12/23] can: isotp: drop frames without N_PCI
+Subject: [PATCH 13/24] can: isotp: drop frames without N_PCI
 
 isotp_rcv() reads the address extension and the N_PCI without checking
 the CAN frame data length. So frames with CAN_DL < ae + N_PCI_SZ are
@@ -24,10 +24,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index b8f70bd..6980333 100644
+index ba21d94..7237d78 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -787,6 +787,10 @@ static void isotp_rcv(struct sk_buff *skb, void *data)
+@@ -790,6 +790,10 @@ static void isotp_rcv(struct sk_buff *skb, void *data)
  
  	cf = (struct canfd_frame *)skb->data;
  

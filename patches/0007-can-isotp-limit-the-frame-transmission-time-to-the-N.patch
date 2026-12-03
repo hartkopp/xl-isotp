@@ -1,7 +1,7 @@
 From 1d364ca6fdd37d278a24f2c4238fb22c98a70c70 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
-Subject: [PATCH 07/23] can: isotp: limit the frame transmission time to the
+Subject: [PATCH 07/24] can: isotp: limit the frame transmission time to the
  N_As/N_Ar timeout
 
 The frame_txtime element of struct can_isotp_options is documented as

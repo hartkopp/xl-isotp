@@ -1,7 +1,7 @@
-From cd3558715a735f8a26c049d37ef6a9b9bedc8a74 Mon Sep 17 00:00:00 2001
+From d1eba3cd4e859c9d717b61fc6823546ee730b64b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:16:36 +0100
-Subject: [PATCH 22/23] can: isotp: rename pointer in isotp_rcv() prototype
+Subject: [PATCH 23/24] can: isotp: rename pointer in isotp_rcv() prototype
 
 Preparation for CAN XL support where a 'data' pointer is commonly used.
 
@@ -11,10 +11,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 884a380..7021333 100644
+index cf7e0d3..2fc879f 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -768,9 +768,9 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -771,9 +771,9 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
  }
  

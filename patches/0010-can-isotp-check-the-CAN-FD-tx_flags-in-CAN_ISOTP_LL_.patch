@@ -1,7 +1,7 @@
-From 8365d53bbda5844bc28c5bd587cd4698c5be0e9d Mon Sep 17 00:00:00 2001
+From 7f0b35b36b33103efb4adf001d89c1773f559d4b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:11:29 +0000
-Subject: [PATCH 09/23] can: isotp: check the CAN FD tx_flags in
+Subject: [PATCH 10/24] can: isotp: check the CAN FD tx_flags in
  CAN_ISOTP_LL_OPTS
 
 The tx_flags of struct can_isotp_ll_options are set into the flags of
@@ -64,10 +64,10 @@ index a2e5aa6..eb8b529 100644
  				/* by the CAN netdriver configuration	*/
  };
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 1ae5129..09a9979 100644
+index d1f98c8..811cbe8 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -1819,8 +1819,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+@@ -1822,8 +1822,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
  		    (ll->tx_dl > CAN_MAX_DLEN || ll->tx_flags != 0))
  			return -EINVAL;
  

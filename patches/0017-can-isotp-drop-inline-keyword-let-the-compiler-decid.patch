@@ -1,7 +1,7 @@
-From 1dc9ec2c796305b1f7a9ba7ba20af4391bdc5296 Mon Sep 17 00:00:00 2001
+From aa2730133060483ffd071c8de3ce2da7943f5e88 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Wed, 18 Nov 2026 12:00:59 +0000
-Subject: [PATCH 16/23] can: isotp: drop inline keyword, let the compiler
+Subject: [PATCH 17/24] can: isotp: drop inline keyword, let the compiler
  decide
 
 Modern kernel style avoids forcing inlining via the inline keyword on
@@ -13,7 +13,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 5b2baf7..b1d6a09 100644
+index 55e75eb..0aaf92e 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -249,7 +249,7 @@ static bool isotp_tx_gen_done(struct isotp_sock *so, u32 gen)
