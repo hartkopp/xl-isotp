@@ -1,4 +1,4 @@
-From 1d364ca6fdd37d278a24f2c4238fb22c98a70c70 Mon Sep 17 00:00:00 2001
+From 499363fbf786ef0f405c3f0976379eb8fe542a5f Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 07/24] can: isotp: limit the frame transmission time to the
@@ -61,7 +61,7 @@ index bd99091..a2e5aa6 100644
  	__u8  ext_address;	/* set address for extended addressing	*/
  				/* __u8 value : extended address	*/
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 7b88b3a..2ef4cbc 100644
+index e10f4f7..d327b56 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -127,6 +127,7 @@ MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "

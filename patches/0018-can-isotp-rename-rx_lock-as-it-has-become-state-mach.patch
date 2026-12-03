@@ -1,4 +1,4 @@
-From f96640ea9075261918abdec3945be8cd30600089 Mon Sep 17 00:00:00 2001
+From 34e7761bf169c1a447a7b8bbc46d8940ecd8a480 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 13 Jul 2026 14:23:43 +0200
 Subject: [PATCH 18/24] can: isotp: rename rx_lock as it has become state
@@ -17,7 +17,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 29 insertions(+), 28 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 88a8dc8..c38e82f 100644
+index 6bd1b7a..2f34328 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -182,7 +182,7 @@ struct isotp_sock {
@@ -213,7 +213,7 @@ index 88a8dc8..c38e82f 100644
  	WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
  	/* forced SHUTDOWN may have skipped IDLE (gave up on a signal) */
-@@ -2138,7 +2139,7 @@ static int isotp_init(struct sock *sk)
+@@ -2141,7 +2142,7 @@ static int isotp_init(struct sock *sk)
  		      CLOCK_MONOTONIC, HRTIMER_MODE_REL_SOFT);
  
  	init_waitqueue_head(&so->wait);

@@ -1,4 +1,4 @@
-From f2308d6927105aece9508cc3b150db2196c3eb29 Mon Sep 17 00:00:00 2001
+From a44f4ce337c6889b6ba7de1bccb05eec55ea6736 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Thu, 3 Dec 2026 08:44:25 +0000
 Subject: [PATCH 09/24] can: isotp: add N_Ar timeout monitoring for FC
@@ -53,7 +53,7 @@ index 3f768ae..139bca8 100644
  * ``ext_address``: extended addressing byte, used if the
    ``CAN_ISOTP_EXTEND_ADDR`` flag is specified.
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index eb16753..2fd549a 100644
+index 893f448..e20d0e1 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -125,7 +125,7 @@ MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "

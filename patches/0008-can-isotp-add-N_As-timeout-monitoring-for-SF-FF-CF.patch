@@ -1,4 +1,4 @@
-From dc0347de541bf19db0465f19003a4d10d4176394 Mon Sep 17 00:00:00 2001
+From 319d4a061963a96ef251fb09f1e107b9365186a3 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 30 Nov 2026 10:02:53 +0000
 Subject: [PATCH 08/24] can: isotp: add N_As timeout monitoring for SF/FF/CF
@@ -58,7 +58,7 @@ index 32d3245..3f768ae 100644
  -EBADMSG   flow control reception with wrong layout/padding
  ========== =================================================================
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 2ef4cbc..eb16753 100644
+index d327b56..893f448 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -7,7 +7,7 @@

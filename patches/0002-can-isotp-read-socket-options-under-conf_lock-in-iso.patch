@@ -1,4 +1,4 @@
-From ac3c5a96eb2c7cdc385c148abc5cf49440da914b Mon Sep 17 00:00:00 2001
+From cd641ef25e03fd5ffb017641e721ef1f1f0670a4 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Nov 2026 11:00:14 +0000
 Subject: [PATCH 02/24] can: isotp: read socket options under conf_lock in
@@ -15,7 +15,8 @@ Read the option values under conf_lock into a local variable and copy
 them to user space after mutex_unlock(), like isotp_setsockopt() does
 it in the other direction. So no user space access happens while the
 mutex is held and a stalled copy can not block isotp_notify() under
-RTNL.
+RTNL. The local variable is zeroed, so that no uninitialized padding
+bytes are copied to user space.
 
 The socket options have been read without a lock before commit
 "can: isotp: use a private mutex instead of lock_sock()" as well, so
@@ -23,11 +24,11 @@ this is no fix.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- net/can/isotp.c | 34 +++++++++++++++++++++++++---------
- 1 file changed, 25 insertions(+), 9 deletions(-)
+ net/can/isotp.c | 37 ++++++++++++++++++++++++++++---------
+ 1 file changed, 28 insertions(+), 9 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 642fec5..98a7e48 100644
+index 642fec5..80ea1f1 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -182,7 +182,7 @@ struct isotp_sock {
@@ -55,10 +56,13 @@ index 642fec5..98a7e48 100644
  
  	if (level != SOL_CAN_ISOTP)
  		return -EINVAL;
-@@ -1872,39 +1878,49 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
+@@ -1872,39 +1878,52 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
  	if (len < 0)
  		return -EINVAL;
  
++	/* no uninitialized padding bytes of the structures to user space */
++	memset(&val, 0, sizeof(val));
++
 +	/* Read the option value under so->conf_lock and copy it to user
 +	 * space after mutex_unlock(), see isotp_setsockopt().
 +	 */

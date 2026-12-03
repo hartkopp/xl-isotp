@@ -1,4 +1,4 @@
-From 265a89a2cb98b7389213f671f6d1294defacc265 Mon Sep 17 00:00:00 2001
+From 4d4fb5daa4bfa9f6bf99582d711814468a499b74 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 05/24] can: isotp: check the CAN_ISOTP_OPTS values before
@@ -27,7 +27,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 9 insertions(+), 11 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 650d93e..8817f0e 100644
+index b4cbf56..b81a795 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -1740,22 +1740,19 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
