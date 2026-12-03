@@ -1,4 +1,4 @@
-From ff6d0fc00724f1cf006ca3f2370705127a5a73b6 Mon Sep 17 00:00:00 2001
+From 91f04cbc96091f4508ef00b9289b4a2a9ff7e7ed Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:52:37 +0100
 Subject: [PATCH 21/24] can: isotp: rename checkpad functions returning bool
@@ -14,10 +14,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 14 insertions(+), 13 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 79ddbc2..298b5c0 100644
+index 1ab3037..827dbc3 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -401,8 +401,8 @@ static u8 padlen(u8 datalen)
+@@ -404,8 +404,8 @@ static u8 padlen(u8 datalen)
  	return plen[datalen];
  }
  
@@ -28,7 +28,7 @@ index 79ddbc2..298b5c0 100644
  {
  	/* for CAN_DL <= 8 the start_index is equal to the CAN_DL as the
  	 * padding would start at this point. E.g. if the padding would
-@@ -421,33 +421,34 @@ static int check_optimized(struct canfd_frame *cf, int start_index)
+@@ -424,33 +424,34 @@ static int check_optimized(struct canfd_frame *cf, int start_index)
  	return (cf->len != padlen(start_index));
  }
  
@@ -71,7 +71,7 @@ index 79ddbc2..298b5c0 100644
  }
  
  static void isotp_send_cframe(struct isotp_sock *so);
-@@ -481,7 +482,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -484,7 +485,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  
  	if ((cf->len < ae + FC_CONTENT_SZ) ||
  	    ((so->opt.flags & ISOTP_CHECK_PADDING) &&
@@ -80,7 +80,7 @@ index 79ddbc2..298b5c0 100644
  		/* malformed PDU - report 'not a data message' */
  		sk->sk_err = EBADMSG;
  		if (!sock_flag(sk, SOCK_DEAD))
-@@ -571,7 +572,7 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
+@@ -574,7 +575,7 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
  		return 1;
  
  	if ((so->opt.flags & ISOTP_CHECK_PADDING) &&
@@ -89,7 +89,7 @@ index 79ddbc2..298b5c0 100644
  		/* malformed PDU - report 'not a data message' */
  		sk->sk_err = EBADMSG;
  		if (!sock_flag(sk, SOCK_DEAD))
-@@ -741,7 +742,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -747,7 +748,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  		WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
  		if ((so->opt.flags & ISOTP_CHECK_PADDING) &&
