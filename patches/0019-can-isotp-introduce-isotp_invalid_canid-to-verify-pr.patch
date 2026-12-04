@@ -1,4 +1,4 @@
-From f2994c2e8a45cff62c771f7bb3e984bede391e8a Mon Sep 17 00:00:00 2001
+From e7a66202001a26e4a86e98212a2ad6dca4c1adcf Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Wed, 3 Dec 2025 12:40:48 +0100
 Subject: [PATCH 19/24] can: isotp: introduce isotp_invalid_canid() to verify
@@ -13,7 +13,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 22 insertions(+), 19 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 2f34328..a9ecc80 100644
+index c0c8a17..ef2d404 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -1607,6 +1607,23 @@ static int isotp_release(struct socket *sock)

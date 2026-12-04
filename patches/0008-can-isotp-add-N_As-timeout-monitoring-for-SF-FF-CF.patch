@@ -1,4 +1,4 @@
-From 319d4a061963a96ef251fb09f1e107b9365186a3 Mon Sep 17 00:00:00 2001
+From acca9c7987cef1b47826444227da9d5429c604d0 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 30 Nov 2026 10:02:53 +0000
 Subject: [PATCH 08/24] can: isotp: add N_As timeout monitoring for SF/FF/CF
@@ -41,8 +41,8 @@ Closes: https://lore.kernel.org/linux-can/eb5e9618-3dbf-42cb-a635-752ff9fbcb99@h
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
  Documentation/networking/iso15765-2.rst |  2 +-
- net/can/isotp.c                         | 64 +++++++++++++++----------
- 2 files changed, 40 insertions(+), 26 deletions(-)
+ net/can/isotp.c                         | 68 +++++++++++++++----------
+ 2 files changed, 42 insertions(+), 28 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
 index 32d3245..3f768ae 100644
@@ -58,7 +58,7 @@ index 32d3245..3f768ae 100644
  -EBADMSG   flow control reception with wrong layout/padding
  ========== =================================================================
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index d327b56..893f448 100644
+index d327b56..493bad6 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -7,7 +7,7 @@
@@ -80,6 +80,15 @@ index d327b56..893f448 100644
  #define ISOTP_MAX_FRAME_TXTIME_NS NSEC_PER_SEC /* N_As/N_Ar timeout */
  
  /* so->tx_result[so->tx_gen % ISOTP_TX_RESULT_SLOTS] holds the packed value
+@@ -176,7 +175,7 @@ struct isotp_sock {
+ 	u32 frame_txtime;
+ 	u32 force_tx_stmin;
+ 	u32 force_rx_stmin;
+-	u32 cfecho; /* consecutive frame echo tag */
++	u32 cfecho; /* SF/FF/CF echo tag */
+ 	u32 tx_gen; /* transfer generation, increased per new tx transfer */
+ 	u32 tx_result[ISOTP_TX_RESULT_SLOTS]; /* per-generation result slots */
+ 	struct tpcon rx, tx;
 @@ -354,7 +353,7 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  	so->lastrxcf_tstamp = ktime_set(0, 0);
  
@@ -186,6 +195,15 @@ index d327b56..893f448 100644
  			      HRTIMER_MODE_REL_SOFT);
  		isotp_send_cframe(so);
  		goto out_unlock;
+@@ -1097,7 +1112,7 @@ static enum hrtimer_restart isotp_tx_timer_handler(struct hrtimer *hrtimer)
+ 	return isotp_tx_timeout(so);
+ }
+ 
+-/* so->echotimer: fires when a sent CF/SF's local echo does not arrive */
++/* so->echotimer: fires when a sent SF/FF/CF's local echo does not arrive */
+ static enum hrtimer_restart isotp_echo_timer_handler(struct hrtimer *hrtimer)
+ {
+ 	struct isotp_sock *so = container_of(hrtimer, struct isotp_sock,
 @@ -1112,7 +1127,7 @@ static enum hrtimer_restart isotp_txfr_timer_handler(struct hrtimer *hrtimer)
  					     txfrtimer);
  

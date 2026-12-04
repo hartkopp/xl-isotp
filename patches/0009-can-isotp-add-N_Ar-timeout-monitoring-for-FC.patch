@@ -1,4 +1,4 @@
-From a44f4ce337c6889b6ba7de1bccb05eec55ea6736 Mon Sep 17 00:00:00 2001
+From d0e900b781904338e9605162dbb6de665ec74b6c Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Thu, 3 Dec 2026 08:44:25 +0000
 Subject: [PATCH 09/24] can: isotp: add N_Ar timeout monitoring for FC
@@ -33,9 +33,9 @@ the gap between the consecutive frames. Document this in iso15765-2.rst.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- Documentation/networking/iso15765-2.rst |  4 +++-
- net/can/isotp.c                         | 31 ++++++++++++++++++++++---
- 2 files changed, 31 insertions(+), 4 deletions(-)
+ Documentation/networking/iso15765-2.rst |  4 ++-
+ net/can/isotp.c                         | 33 ++++++++++++++++++++++---
+ 2 files changed, 32 insertions(+), 5 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
 index 3f768ae..139bca8 100644
@@ -53,9 +53,18 @@ index 3f768ae..139bca8 100644
  * ``ext_address``: extended addressing byte, used if the
    ``CAN_ISOTP_EXTEND_ADDR`` flag is specified.
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 893f448..e20d0e1 100644
+index 493bad6..c346821 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
+@@ -4,7 +4,7 @@
+  * This implementation does not provide ISO-TP specific return values to the
+  * userspace.
+  *
+- * - RX path timeout of data reception leads to -ETIMEDOUT
++ * - RX path timeout of data reception or FC local echo leads to -ETIMEDOUT
+  * - RX path SN mismatch leads to -EILSEQ
+  * - RX path data reception with wrong padding leads to -EBADMSG
+  * - TX path flowcontrol or local echo reception timeout leads to -ECOMM
 @@ -125,7 +125,7 @@ MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "
  #define ISOTP_FC_WT 1		/* wait */
  #define ISOTP_FC_OVFLW 2	/* overflow */
@@ -68,7 +77,7 @@ index 893f448..e20d0e1 100644
 @@ -176,6 +176,7 @@ struct isotp_sock {
  	u32 force_tx_stmin;
  	u32 force_rx_stmin;
- 	u32 cfecho; /* consecutive frame echo tag */
+ 	u32 cfecho; /* SF/FF/CF echo tag */
 +	u32 fcecho; /* flow control echo tag */
  	u32 tx_gen; /* transfer generation, increased per new tx transfer */
  	u32 tx_result[ISOTP_TX_RESULT_SLOTS]; /* per-generation result slots */

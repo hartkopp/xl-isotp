@@ -1,4 +1,4 @@
-From 8b4bd3a4800fc394b5cfbd58bbe76f695f4ac456 Mon Sep 17 00:00:00 2001
+From 870974680c1cbced76b7c5957e56fb75320a5202 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:11:29 +0000
 Subject: [PATCH 10/24] can: isotp: check the CAN FD tx_flags in
@@ -64,7 +64,7 @@ index a2e5aa6..eb8b529 100644
  				/* by the CAN netdriver configuration	*/
  };
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index e20d0e1..87c9889 100644
+index c346821..d269ca3 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -1834,8 +1834,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,

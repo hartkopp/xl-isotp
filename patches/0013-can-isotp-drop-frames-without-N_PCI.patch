@@ -1,4 +1,4 @@
-From d5ca516756b9a1b02ce19d1b9646ea6dea0f6ac1 Mon Sep 17 00:00:00 2001
+From 6d8e18c402999f34495c867ee240a3488c55ea7a Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:36 +0000
 Subject: [PATCH 13/24] can: isotp: drop frames without N_PCI
@@ -24,7 +24,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 6c88e4e..950e929 100644
+index 043da6f..756ffbe 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -796,6 +796,10 @@ static void isotp_rcv(struct sk_buff *skb, void *data)
