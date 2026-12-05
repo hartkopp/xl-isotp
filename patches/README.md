@@ -6,11 +6,39 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 (RTNL-Stalls, CAN_ISOTP- und netlink-Fixes) sind über den net-Tree in
 Mainline angekommen und hier nicht mehr enthalten.
 
-Die Patches 1 bis 24 entsprechen `75_net_next_v3` (Stand nach dem
-Sashiko-Review von v4, noch nicht verschickt; die Timeouts N_As/N_Ar,
-N_Bs und N_Cr starten mit dem lokalen Echo). Die Spalte "v4" nennt die
-Nummer des Patches in "[PATCH can-next v4 00/23]". Die Patches 25 bis 30
-teilen CAN_ISOTP auf und ergänzen CAN XL.
+Die Patches 1 bis 24 entsprechen `75_net_next_v3` (Stand nach den Reviews
+von v5, noch nicht als v6 verschickt; die Timeouts N_As/N_Ar, N_Bs und
+N_Cr starten mit dem lokalen Echo). Die Spalte "v4" nennt die Nummer des
+Patches in "[PATCH can-next v4 00/23]". Die Patches 25 bis 30 teilen
+CAN_ISOTP auf und ergänzen CAN XL.
+
+## Änderungen gegenüber v5
+
+Die Nummerierung entspricht "[PATCH can-next v5 00/24]". Geändert nach den
+Reviews von v5 (Sashiko und netdev-Bot):
+
+- **Patch 1, 2 und 5** zitieren die Mutex-Commits mit Hash
+  (`f7c5b6e19684`, `c781fc329528`).
+- **Patch 2** nullt die lokale Variable, damit keine nicht initialisierten
+  Padding-Bytes in den User-Space gelangen.
+- **Patch 3**: Der Absatz zu `sk_alloc()` und eigenen Slab-Caches ist
+  entfernt.
+- **Patch 8** stoppt alle tx-Timer, wenn `can_send()` für den ersten Frame
+  fehlschlägt (ein zwischenzeitlich empfangener FC kann sie gestartet
+  haben). Die Kommentare zu `echotimer` und `cfecho` nennen SF/FF/CF, die
+  Message nennt das spätere ECOMM für einen fehlenden FC nach einem
+  verzögerten FF.
+- **Patch 9** löscht `fcecho` beim Erzeugen eines neuen FC, bei einem CF
+  vor dem Echo des FC und in `isotp_bind()`. `ETIMEDOUT` für den
+  N_Ar-Timeout ist im Dateikopf, im Kommentar des rx-Timers und in
+  `iso15765-2.rst` dokumentiert.
+- **Patch 10**: Der Kommentar zu `tx_flags` in `isotp.h` gilt nur für CAN
+  FD, der Hinweis auf ein im Treiber fest konfiguriertes BRS ist entfernt
+  (BRS wird immer pro Frame gewählt), `CAN_MTU` heißt CAN CC. Die Message
+  begründet das gesetzte `CANFD_FDF` mit Kompatibilität; ein
+  Read-Modify-Write der Socket-Optionen ist kein Anwendungsfall.
+- **Patch 18**: Die Message beschreibt, was `sm_lock` serialisiert und
+  dass die Timer-Callbacks ohne `sm_lock` laufen.
 
 ## Patches 1 bis 3: Rest der bisherigen Serie
 
@@ -161,6 +189,14 @@ in die Patches 25 bis 30 übernommen:
   unverändert. Die Doku-Änderungen aus Patch 29/30 wenden ohne Konflikte
   auf die neue Doku zu `frame_txtime` an.
 
+Die Änderungen gegenüber v5 an den Patches 2, 8, 9 und 10 sind ebenso in
+die Patches 26 bis 29 übernommen: der Kommentar zu `cfecho` in
+`isotp_defines.h` (Patch 26), das Löschen von `fcecho`, das Stoppen aller
+tx-Timer nach einem `can_send()`-Fehler und die Kommentare in
+`protocoltx.c`, `protocolrx.c`, `hrtimer.c` und `isotp.c` (Patch 27) sowie
+der Kontext der `tx_flags` in `isotp.h` (Patch 29). Die Commit-Messages der
+Patches 25 bis 30 sind unverändert.
+
 Weiterhin gilt aus den früheren Ständen:
 
 - SF/FF beenden einen laufenden Empfang vor ihren Prüfungen, wie in
@@ -202,7 +238,9 @@ Die Festlegungen für CAN XL gelten unverändert:
 - Die Patches 1 bis 30 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4 und die
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 25 bis 27.
-- Übersetzt und zur Laufzeit getestet: Funktionstests can-tests
+- **Noch nicht übersetzt und getestet sind die Änderungen gegenüber v5.**
+  Der folgende Teststand bezieht sich auf v5.
+- Übersetzt und zur Laufzeit getestet (v5): Funktionstests can-tests
   `functest/isotp` (Branch `isotp_ft`, fc06315) mit 442 Tests alle
   bestanden, einschließlich der Grenztests für N_As/N_Ar, N_Bs und N_Cr
   mit tbf, nur die beiden bekannten netem-FINDINGs (TIM-ECHO-006/007,

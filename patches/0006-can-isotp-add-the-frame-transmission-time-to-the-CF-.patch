@@ -1,4 +1,4 @@
-From da4c26a1d7029878c86d3e8d0b30420d6642397d Mon Sep 17 00:00:00 2001
+From 845b90eb0394763ecd8ef20cf10b7b16308c87eb Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 28 Nov 2026 11:46:03 +0000
 Subject: [PATCH 06/30] can: isotp: add the frame transmission time to the CF
@@ -65,7 +65,7 @@ index 37ebb2c..badcd16 100644
  differ less than this value will be ignored:
  
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 8817f0e..7b88b3a 100644
+index b81a795..e10f4f7 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -1292,11 +1292,11 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)

@@ -1,4 +1,4 @@
-From 03a67e3d650facd462468cd6e2f1e9359a22d2d0 Mon Sep 17 00:00:00 2001
+From b7f2799f6ea28686dcc176bbc36668163300ba2d Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 21:10:39 +0000
 Subject: [PATCH 04/30] can: isotp: do not send FC.OVFLW in listen mode
@@ -21,7 +21,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+), 8 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 3b83507..650d93e 100644
+index f8bf62c..b4cbf56 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -294,6 +294,10 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)

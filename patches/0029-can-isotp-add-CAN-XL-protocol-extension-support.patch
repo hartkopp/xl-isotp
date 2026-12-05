@@ -1,4 +1,4 @@
-From 1722d977d23356ff715fbce8128ed5c6547bce70 Mon Sep 17 00:00:00 2001
+From 03b66fe1b6280b9ed29c100205e05ee9ee02bfc8 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 12:26:22 +0200
 Subject: [PATCH 29/30] can: isotp: add CAN XL protocol extension support
@@ -27,7 +27,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  7 files changed, 413 insertions(+), 44 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index b901dab..a8b526d 100644
+index e0f7df0..9c818ac 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -295,6 +295,91 @@ where the ``can_isotp_ll_options`` structure has the following contents:
@@ -123,7 +123,7 @@ index b901dab..a8b526d 100644
  ~~~~~~~~~~~~~~~~~~
  
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
-index 4c5d129..f76701a 100644
+index a4a325f..579e2b3 100644
 --- a/include/uapi/linux/can/isotp.h
 +++ b/include/uapi/linux/can/isotp.h
 @@ -67,6 +67,8 @@
@@ -135,8 +135,8 @@ index 4c5d129..f76701a 100644
  struct can_isotp_options {
  
  	__u32 flags;		/* set flags for isotp behaviour.	*/
-@@ -125,6 +127,43 @@ struct can_isotp_ll_options {
- 				/* by the CAN netdriver configuration	*/
+@@ -122,6 +124,43 @@ struct can_isotp_ll_options {
+ 				/* CANFD_BRS are allowed in CAN FD mode	*/
  };
  
 +struct can_isotp_xl_options {
@@ -180,7 +180,7 @@ index 4c5d129..f76701a 100644
  
  #define CAN_ISOTP_LISTEN_MODE	0x0001	/* listen only (do not send FC) */
 diff --git a/net/can/isotp/isotp.c b/net/can/isotp/isotp.c
-index 4829af5..35b7583 100644
+index 827fbae..abc8dae 100644
 --- a/net/can/isotp/isotp.c
 +++ b/net/can/isotp/isotp.c
 @@ -222,6 +222,49 @@ static bool isotp_invalid_canid(canid_t canid)
@@ -274,8 +274,8 @@ index 4829af5..35b7583 100644
  		err = -EINVAL;
  	if (!err) {
  		dev_hold(dev);
-@@ -466,9 +534,50 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
- 		/* CAN FD frames are always marked with CANFD_FDF */
+@@ -467,9 +535,50 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+ 		/* compat: CAN FD frames are always marked with CANFD_FDF */
  		if (so->ll.mtu == CANFD_MTU)
  			so->ll.tx_flags |= CANFD_FDF;
 +		break;
@@ -327,7 +327,7 @@ index 4829af5..35b7583 100644
  		break;
  	}
  
-@@ -489,6 +598,7 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
+@@ -490,6 +599,7 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
  		struct can_isotp_options opt;
  		struct can_isotp_fc_options rxfc;
  		struct can_isotp_ll_options ll;
@@ -335,7 +335,7 @@ index 4829af5..35b7583 100644
  		u32 stmin;
  	} val;
  	unsigned int size;
-@@ -516,6 +626,10 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
+@@ -517,6 +627,10 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
  		size = sizeof(val.ll);
  		break;
  
@@ -346,7 +346,7 @@ index 4829af5..35b7583 100644
  	default:
  		return -ENOPROTOOPT;
  	}
-@@ -541,6 +655,7 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
+@@ -542,6 +656,7 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
  		struct can_isotp_options opt;
  		struct can_isotp_fc_options rxfc;
  		struct can_isotp_ll_options ll;
@@ -354,7 +354,7 @@ index 4829af5..35b7583 100644
  		u32 stmin;
  	} val;
  	int len;
-@@ -584,6 +699,11 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
+@@ -588,6 +703,11 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
  		val.ll = so->ll;
  		break;
  
@@ -366,7 +366,7 @@ index 4829af5..35b7583 100644
  	default:
  		err = -ENOPROTOOPT;
  	}
-@@ -721,6 +841,9 @@ static int isotp_init(struct sock *sk)
+@@ -725,6 +845,9 @@ static int isotp_init(struct sock *sk)
  	/* set ll_dl for tx path to similar place as for rx */
  	so->tx.ll_dl = so->ll.tx_dl;
  
@@ -377,7 +377,7 @@ index 4829af5..35b7583 100644
  	so->tx.state = ISOTP_IDLE;
  
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
-index 74c554e..31d6e23 100644
+index a31e8d5..7c006e5 100644
 --- a/net/can/isotp/isotp_defines.h
 +++ b/net/can/isotp/isotp_defines.h
 @@ -31,6 +31,16 @@
@@ -467,7 +467,7 @@ index fe464bf..906b637 100644
 +
  #endif /* _ISOTP_PROTOCOL_H_ */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
-index e566ad4..b6dc591 100644
+index 885e8ba..056eae6 100644
 --- a/net/can/isotp/protocolrx.c
 +++ b/net/can/isotp/protocolrx.c
 @@ -283,9 +283,12 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
@@ -494,7 +494,7 @@ index e566ad4..b6dc591 100644
  
  	if (so->rx.len <= sf_max)
  		return;
-@@ -455,18 +458,62 @@ static void isotp_rcv_cf(struct sock *sk, u8 *data, unsigned int datalen,
+@@ -458,18 +461,62 @@ static void isotp_rcv_cf(struct sock *sk, u8 *data, unsigned int datalen,
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
  }
  
@@ -560,7 +560,7 @@ index e566ad4..b6dc591 100644
  		return NULL;
  
  	/* check for correct CAN CC/FD frame content */
-@@ -477,9 +524,9 @@ static u8 *isotp_check_frame_head(struct isotp_sock *so, struct sk_buff *skb,
+@@ -480,9 +527,9 @@ static u8 *isotp_check_frame_head(struct isotp_sock *so, struct sk_buff *skb,
  		return NULL;
  	}
  
@@ -572,7 +572,7 @@ index e566ad4..b6dc591 100644
  }
  
  void isotp_rcv(struct sk_buff *skb, void *skdata)
-@@ -532,7 +579,7 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -535,7 +582,7 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  		 *
  		 * As we do not have a rx.ll_dl configuration, we can only test
  		 * if the CAN frames payload length matches the LL_DL == 8
@@ -581,7 +581,7 @@ index e566ad4..b6dc591 100644
  		 */
  
  		/* get the SF_DL from the N_PCI byte */
-@@ -541,22 +588,28 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -544,22 +591,28 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  		if (datalen <= CAN_MAX_DLEN) {
  			isotp_rcv_sf(sk, data, datalen,
  				     SF_PCI_SZ4 + ae, skb, sf_dl);
@@ -626,7 +626,7 @@ index e566ad4..b6dc591 100644
  		break;
  
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index d32430c..adc7d4b 100644
+index 4df4d1f..e34857f 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
 @@ -100,22 +100,44 @@ static bool isotp_tx_gen_done(struct isotp_sock *so, u32 gen)
@@ -681,9 +681,9 @@ index d32430c..adc7d4b 100644
  }
  
  static int get_padlength(struct isotp_sock *so, unsigned int *datalen,
-@@ -158,7 +180,11 @@ void isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
- 	if (so->opt.flags & CAN_ISOTP_LISTEN_MODE)
- 		return;
+@@ -161,7 +183,11 @@ void isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+ 	/* no FC echo pending until the new FC has been sent */
+ 	WRITE_ONCE(so->fcecho, 0);
  
 -	skblen = isotp_tx_skb_len(so, datalen);
 +	/* increase skb->len for CAN FC padding */
@@ -694,7 +694,7 @@ index d32430c..adc7d4b 100644
  
  	/* create & send flow control reply */
  	nskb = alloc_skb(skblen, gfp_any());
-@@ -241,7 +267,11 @@ void isotp_send_cframe(struct isotp_sock *so)
+@@ -244,7 +270,11 @@ void isotp_send_cframe(struct isotp_sock *so)
  	int can_send_ret;
  	u32 old_cfecho;
  
@@ -707,7 +707,7 @@ index d32430c..adc7d4b 100644
  
  	dev = dev_get_by_index(sock_net(sk), so->ifindex);
  	if (!dev)
-@@ -368,9 +398,9 @@ static unsigned int isotp_sf_ff_pci(struct isotp_sock *so, u8 *aepci)
+@@ -371,9 +401,9 @@ static unsigned int isotp_sf_ff_pci(struct isotp_sock *so, u8 *aepci)
  	}
  
  	/* TX_DL > 8 => CAN FD and CAN XL have the same kind of SF PCI length
@@ -719,7 +719,7 @@ index d32430c..adc7d4b 100644
  		/* FF */
  		aepcilen = isotp_ff_pci(so, aepci);
  	} else if (so->tx.len <= CAN_MAX_DLEN - SF_PCI_SZ4 - ae) {
-@@ -381,13 +411,18 @@ static unsigned int isotp_sf_ff_pci(struct isotp_sock *so, u8 *aepci)
+@@ -384,13 +414,18 @@ static unsigned int isotp_sf_ff_pci(struct isotp_sock *so, u8 *aepci)
  		*(aepci + ae) = (u8)(so->tx.len) | N_PCI_SF;
  		aepcilen = SF_PCI_SZ4 + ae;
  	} else {
@@ -741,7 +741,7 @@ index d32430c..adc7d4b 100644
  	}
  
  	return aepcilen;
-@@ -591,7 +626,11 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -594,7 +629,11 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	reqlen = min_t(int, size, space);
  	datalen = reqlen + aepcilen;
  
