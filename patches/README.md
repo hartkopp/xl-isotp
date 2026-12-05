@@ -6,11 +6,14 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 (RTNL-Stalls, CAN_ISOTP- und netlink-Fixes) sind über den net-Tree in
 Mainline angekommen und hier nicht mehr enthalten.
 
-Der Stand entspricht `75_can_next` nach den Reviews von v5 und ist noch
-nicht als v6 verschickt. Die Patches 7 bis 9 ersetzen die Patches 7 und 8
-aus v4: die Timeouts nach ISO 15765-2 (N_As/N_Ar, N_Bs, N_Cr) starten mit
-dem lokalen Echo der gesendeten CAN-Frames. Die Spalte "v4" nennt die
-Nummer des Patches in "[PATCH can-next v4 00/23]".
+Der Stand entspricht `75_can_next` nach den Reviews von v5 und ist als
+"[PATCH can-next v6 00/24]" verschickt:
+<https://lore.kernel.org/linux-can/20261205-getsockopt-memcg-isotp-v6-0-9d42c52a90df@hartkopp.net/>
+
+Die Patches 7 bis 9 ersetzen die Patches 7 und 8 aus v4: die Timeouts
+nach ISO 15765-2 (N_As/N_Ar, N_Bs, N_Cr) starten mit dem lokalen Echo der
+gesendeten CAN-Frames. Die Spalte "v4" nennt die Nummer des Patches in
+"[PATCH can-next v4 00/23]".
 
 ## Änderungen gegenüber v5
 
