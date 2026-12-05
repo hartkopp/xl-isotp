@@ -1,4 +1,4 @@
-From 44e80aede63354a9cdd64dd144efeab080011428 Mon Sep 17 00:00:00 2001
+From 596484e7080dea1a56d748da17e426508a3ccfb5 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Nov 2026 10:59:58 +0000
 Subject: [PATCH 01/24] can: raw: read socket options under conf_lock in
@@ -20,10 +20,10 @@ the mutex on its own for the duplication of the filters. Its code is
 not changed.
 
 The socket options have been read without a lock before commit
-"can: raw: use a private mutex instead of lock_sock()" as well, so this
-is no fix. As the only visible change, a failing copy to user space for
-CAN_RAW_XL_VCID_OPTS now returns the clamped option length together
-with -EFAULT, like the other socket options.
+f7c5b6e19684 ("can: raw: use a private mutex instead of lock_sock()")
+as well, so this is no fix. As the only visible change, a failing copy
+to user space for CAN_RAW_XL_VCID_OPTS now returns the clamped option
+length together with -EFAULT, like the other socket options.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

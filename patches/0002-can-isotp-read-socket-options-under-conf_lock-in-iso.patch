@@ -1,4 +1,4 @@
-From 66b1277b3b3a51588f6bee69646e5b46d3556c5c Mon Sep 17 00:00:00 2001
+From 834da705b270db32780ef5ad9352e1e1baa7ff71 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Nov 2026 11:00:14 +0000
 Subject: [PATCH 02/24] can: isotp: read socket options under conf_lock in
@@ -19,8 +19,8 @@ RTNL. The local variable is zeroed, so that no uninitialized padding
 bytes are copied to user space.
 
 The socket options have been read without a lock before commit
-"can: isotp: use a private mutex instead of lock_sock()" as well, so
-this is no fix.
+c781fc329528 ("can: isotp: use a private mutex instead of lock_sock()")
+as well, so this is no fix.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

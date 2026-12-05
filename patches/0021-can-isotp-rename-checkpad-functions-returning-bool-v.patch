@@ -1,4 +1,4 @@
-From 823538d547e681c23ecb4bdca5d34485d6a8d18d Mon Sep 17 00:00:00 2001
+From b658e1043bebcf83c5aa8abb4bd5312dd2d1aeb0 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:52:37 +0100
 Subject: [PATCH 21/24] can: isotp: rename checkpad functions returning bool
@@ -14,7 +14,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 14 insertions(+), 13 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 9773f3c..1511b8e 100644
+index 3590099..66ea853 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -404,8 +404,8 @@ static u8 padlen(u8 datalen)

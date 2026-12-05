@@ -1,4 +1,4 @@
-From 17d638031ff025760df2589a13d7bb5b8ee21fa4 Mon Sep 17 00:00:00 2001
+From e804dcdddb45ad6bf1842486b5c340043c2b8b8f Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 05/24] can: isotp: check the CAN_ISOTP_OPTS values before
@@ -10,12 +10,12 @@ CAN_ISOTP_CF_BROADCAST are set together, CAN_ISOTP_CF_BROADCAST is
 removed and the remaining options are applied, although -EINVAL is
 returned to give user feedback on the wrong configuration.
 
-Since commit "can: isotp: use a private mutex instead of lock_sock()"
-the option values are copied from user space into a local buffer before
-conf_lock is taken. Check the broadcast flags in this copy and reject an
-invalid combination before so->opt is changed. A rejected setsockopt()
-now leaves all socket options untouched instead of applying a modified
-set of options.
+Since commit c781fc329528 ("can: isotp: use a private mutex instead of
+lock_sock()") the option values are copied from user space into a local
+buffer before conf_lock is taken. Check the broadcast flags in this copy
+and reject an invalid combination before so->opt is changed. A rejected
+setsockopt() now leaves all socket options untouched instead of applying
+a modified set of options.
 
 Use hweight32() to check that only one of the broadcast flags is set, so
 that further broadcast flags can be added to ISOTP_ALL_BC_FLAGS without

@@ -1,4 +1,4 @@
-From d0e900b781904338e9605162dbb6de665ec74b6c Mon Sep 17 00:00:00 2001
+From b57c7c1ccd7303435440f5300ea5cb66c49141eb Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Thu, 3 Dec 2026 08:44:25 +0000
 Subject: [PATCH 09/24] can: isotp: add N_Ar timeout monitoring for FC
@@ -29,16 +29,17 @@ delayed transmission of the FC may lead to a later ETIMEDOUT error.
 
 As the N_As/N_Ar timeouts are now monitored with the local echo,
 frame_txtime only remains in use as an extension of the STmin value for
-the gap between the consecutive frames. Document this in iso15765-2.rst.
+the gap between the consecutive frames. Document this and the ETIMEDOUT
+error for the N_Ar (local echo) timeout in iso15765-2.rst.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- Documentation/networking/iso15765-2.rst |  4 ++-
- net/can/isotp.c                         | 33 ++++++++++++++++++++++---
- 2 files changed, 32 insertions(+), 5 deletions(-)
+ Documentation/networking/iso15765-2.rst |  6 +++--
+ net/can/isotp.c                         | 35 +++++++++++++++++++++----
+ 2 files changed, 34 insertions(+), 7 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index 3f768ae..139bca8 100644
+index 3f768ae..1ab8475 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -214,7 +214,9 @@ where the ``can_isotp_options`` structure has the following contents:
@@ -52,8 +53,17 @@ index 3f768ae..139bca8 100644
  
  * ``ext_address``: extended addressing byte, used if the
    ``CAN_ISOTP_EXTEND_ADDR`` flag is specified.
+@@ -339,7 +341,7 @@ RX path errors
+ ~~~~~~~~~~~~~~
+ 
+ ============ ===============================================================
+--ETIMEDOUT   timeout of data reception
++-ETIMEDOUT   timeout of data reception or FC local echo
+ -EILSEQ      sequence number mismatch during a multi-frame reception
+ -EBADMSG     data reception with wrong padding
+ ============ ===============================================================
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 493bad6..c346821 100644
+index 493bad6..a2817cf 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -4,7 +4,7 @@
@@ -82,6 +92,15 @@ index 493bad6..c346821 100644
  	u32 tx_gen; /* transfer generation, increased per new tx transfer */
  	u32 tx_result[ISOTP_TX_RESULT_SLOTS]; /* per-generation result slots */
  	struct tpcon rx, tx;
+@@ -271,7 +272,7 @@ static enum hrtimer_restart isotp_rx_timer_handler(struct hrtimer *hrtimer)
+ 	struct sock *sk = &so->sk;
+ 
+ 	if (READ_ONCE(so->rx.state) == ISOTP_WAIT_DATA) {
+-		/* we did not get new data frames in time */
++		/* we did not get new data frames or the FC echo in time */
+ 
+ 		/* report 'connection timed out' */
+ 		sk->sk_err = ETIMEDOUT;
 @@ -298,6 +299,9 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  	if (so->opt.flags & CAN_ISOTP_LISTEN_MODE)
  		return 0;
