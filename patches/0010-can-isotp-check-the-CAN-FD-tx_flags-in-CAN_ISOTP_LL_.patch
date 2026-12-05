@@ -1,4 +1,4 @@
-From 7f0b35b36b33103efb4adf001d89c1773f559d4b Mon Sep 17 00:00:00 2001
+From 555ecf76a9c1e089571ecfbf32960aebdab00be4 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:11:29 +0000
 Subject: [PATCH 10/24] can: isotp: check the CAN FD tx_flags in
@@ -9,32 +9,31 @@ the created CAN FD frames. For CAN CC they have to be zero but for CAN
 FD any value was accepted and copied into the CAN FD frames, including
 CANFD_ESI and undefined flags.
 
-For the ISO-TP transmission only the bit rate switch (CANFD_BRS) is a
-relevant property of the CAN FD frames. The error state indicator
-(CANFD_ESI) reflects the error state of the transmitting CAN controller
-and is no transmission parameter of the ISO-TP protocol.
+CANFD_FDF is set by the kernel for compatibility reasons, as existing
+applications only provide CANFD_BRS (or no flags) for CAN FD. A
+read-modify-write of the socket options, e.g. to switch from CAN FD to
+CAN CC with the tx_flags from getsockopt(), is no use case for CAN_ISOTP
+sockets: the written options have to match the selected mtu.
+
+Document the accepted tx_flags in isotp.h and iso15765-2.rst. Remove the
+remark that the tx_flags become obsolete when the BRS flag is fixed by
+the CAN driver configuration, as the bit rate switch is always selected
+per CAN FD frame. Use the term CAN CC for CAN_MTU frames in isotp.h.
 
 This is an intentional tightening of the uAPI and no bug fix: accept
 CANFD_BRS and the CANFD_FDF marker (which is set by the CAN core anyway)
 and reject other tx_flags with -EINVAL. CAN FD frames with CANFD_ESI
 can still be sent with CAN_RAW sockets, e.g. for testing purposes.
 
-The CAN core sets the CANFD_FDF marker in the CAN FD frames when they
-are sent. Add CANFD_FDF to the stored tx_flags for CAN FD already in
-setsockopt(), so that getsockopt() returns the flags of the created CAN
-FD frames. The CAN frames on the bus are not changed by this.
-
-Document the accepted tx_flags in isotp.h and iso15765-2.rst.
-
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
  Documentation/networking/iso15765-2.rst | 6 +++++-
- include/uapi/linux/can/isotp.h          | 2 ++
+ include/uapi/linux/can/isotp.h          | 9 ++++-----
  net/can/isotp.c                         | 9 +++++++++
- 3 files changed, 16 insertions(+), 1 deletion(-)
+ 3 files changed, 18 insertions(+), 6 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index 139bca8..bac298e 100644
+index 1ab8475..7a0adbc 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -288,7 +288,11 @@ where the ``can_isotp_ll_options`` structure has the following contents:
@@ -51,34 +50,48 @@ index 139bca8..bac298e 100644
  Transmission stmin
  ~~~~~~~~~~~~~~~~~~
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
-index a2e5aa6..eb8b529 100644
+index a2e5aa6..7f9fb59 100644
 --- a/include/uapi/linux/can/isotp.h
 +++ b/include/uapi/linux/can/isotp.h
-@@ -119,6 +119,8 @@ struct can_isotp_ll_options {
+@@ -109,7 +109,7 @@ struct can_isotp_ll_options {
  
- 	__u8  tx_flags;		/* set into struct canfd_frame.flags	*/
- 				/* at frame creation: e.g. CANFD_BRS	*/
-+				/* only CANFD_BRS and CANFD_FDF allowed */
-+				/* CANFD_FDF is always set for CAN FD	*/
- 				/* Obsolete when the BRS flag is fixed	*/
- 				/* by the CAN netdriver configuration	*/
+ 	__u8  mtu;		/* generated & accepted CAN frame type	*/
+ 				/* __u8 value :				*/
+-				/* CAN_MTU   (16) -> standard CAN 2.0	*/
++				/* CAN_MTU   (16) -> CAN CC frame	*/
+ 				/* CANFD_MTU (72) -> CAN FD frame	*/
+ 
+ 	__u8  tx_dl;		/* tx link layer data length in bytes	*/
+@@ -117,10 +117,9 @@ struct can_isotp_ll_options {
+ 				/* __u8 value : 8,12,16,20,24,32,48,64	*/
+ 				/* => rx path supports all LL_DL values */
+ 
+-	__u8  tx_flags;		/* set into struct canfd_frame.flags	*/
+-				/* at frame creation: e.g. CANFD_BRS	*/
+-				/* Obsolete when the BRS flag is fixed	*/
+-				/* by the CAN netdriver configuration	*/
++	__u8  tx_flags;		/* set into canfd_frame.flags at frame	*/
++				/* creation: CANFD_FDF and (optionally)	*/
++				/* CANFD_BRS are allowed in CAN FD mode	*/
  };
+ 
+ /* flags for isotp behaviour */
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index d1f98c8..811cbe8 100644
+index a2817cf..cea50bd 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -1822,8 +1822,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+@@ -1834,8 +1834,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
  		    (ll->tx_dl > CAN_MAX_DLEN || ll->tx_flags != 0))
  			return -EINVAL;
  
-+		/* only CANFD_BRS (and the CANFD_FDF marker) for CAN FD frames */
++		/* allow only CANFD_FDF and CANFD_BRS for CAN FD frames */
 +		if (ll->mtu == CANFD_MTU &&
 +		    (ll->tx_flags & ~(CANFD_BRS | CANFD_FDF)))
 +			return -EINVAL;
 +
  		memcpy(&so->ll, ll, sizeof(*ll));
  
-+		/* CAN FD frames are always marked with CANFD_FDF */
++		/* compat: CAN FD frames are always marked with CANFD_FDF */
 +		if (so->ll.mtu == CANFD_MTU)
 +			so->ll.tx_flags |= CANFD_FDF;
 +

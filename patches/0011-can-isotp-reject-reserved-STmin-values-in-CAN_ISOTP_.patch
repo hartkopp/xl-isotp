@@ -1,4 +1,4 @@
-From e0154bbdc1883f40f3a8067a85d61a46c1716916 Mon Sep 17 00:00:00 2001
+From 25734a00a8ea687bc15dae1b2dba7666dfb3ac55 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:56:13 +0000
 Subject: [PATCH 11/24] can: isotp: reject reserved STmin values in
@@ -33,7 +33,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  3 files changed, 16 insertions(+), 8 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index bac298e..b901dab 100644
+index 7a0adbc..e0f7df0 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -243,7 +243,7 @@ where the ``can_isotp_fc_options`` structure has the following contents:
@@ -56,10 +56,10 @@ index bac298e..b901dab 100644
    * 0x00 - 0x7F : 0 - 127 ms
  
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
-index eb8b529..2970570 100644
+index 7f9fb59..8b1cf7c 100644
 --- a/include/uapi/linux/can/isotp.h
 +++ b/include/uapi/linux/can/isotp.h
-@@ -157,10 +157,9 @@ struct can_isotp_ll_options {
+@@ -154,10 +154,9 @@ struct can_isotp_ll_options {
   *
   * We can strongly assume, that the Linux Kernel implementation of
   * CAN_ISOTP is capable to run with BS=0, STmin=0 and WFTmax=0.
@@ -74,10 +74,10 @@ index eb8b529..2970570 100644
  
  /* link layer default values => make use of Classical CAN frames */
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 811cbe8..570b4b8 100644
+index cea50bd..01079ce 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -1796,9 +1796,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+@@ -1808,9 +1808,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
  		break;
  	}
  

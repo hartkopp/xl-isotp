@@ -1,4 +1,4 @@
-From a9357dc5b703e9a3790042276f8e47ce75eb2872 Mon Sep 17 00:00:00 2001
+From a16226d209ec8bea516178f8869671d4d53175f7 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 13:41:26 +0100
 Subject: [PATCH 22/24] can: isotp: change return type of functions to void
@@ -12,7 +12,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 31 insertions(+), 36 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 298b5c0..cf7e0d3 100644
+index 66ea853..879213b 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -286,7 +286,7 @@ static enum hrtimer_restart isotp_rx_timer_handler(struct hrtimer *hrtimer)
@@ -24,12 +24,15 @@ index 298b5c0..cf7e0d3 100644
  {
  	struct net_device *dev;
  	struct sk_buff *nskb;
-@@ -297,22 +297,22 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -297,25 +297,25 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  
  	/* no creation of flow control frames in listen mode */
  	if (so->opt.flags & CAN_ISOTP_LISTEN_MODE)
 -		return 0;
 +		return;
+ 
+ 	/* no FC echo pending until the new FC has been sent */
+ 	WRITE_ONCE(so->fcecho, 0);
  
  	nskb = alloc_skb(so->ll.mtu, gfp_any());
  	if (!nskb)
@@ -51,7 +54,7 @@ index 298b5c0..cf7e0d3 100644
  	}
  
  	csx->can_iif = dev->ifindex;
-@@ -363,7 +363,6 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -366,7 +366,6 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  	/* start rx timeout watchdog for the FC transmission (N_Ar) */
  	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_TIMEOUT, 0),
  		      HRTIMER_MODE_REL_SOFT);
@@ -59,7 +62,7 @@ index 298b5c0..cf7e0d3 100644
  }
  
  static void isotp_rcv_skb(struct sk_buff *skb, struct sock *sk)
-@@ -453,14 +452,14 @@ static bool chk_pad_fail(struct isotp_sock *so, struct canfd_frame *cf,
+@@ -456,14 +455,14 @@ static bool chk_pad_fail(struct isotp_sock *so, struct canfd_frame *cf,
  
  static void isotp_send_cframe(struct isotp_sock *so);
  
@@ -76,7 +79,7 @@ index 298b5c0..cf7e0d3 100644
  
  	/* stop the FC timeout (N_Bs). A FC that is received before the
  	 * local echo of the FF confirms the transmission of the FF, so
-@@ -478,7 +477,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -481,7 +480,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  	 */
  	if (READ_ONCE(so->tx.state) != ISOTP_WAIT_FC &&
  	    READ_ONCE(so->tx.state) != ISOTP_WAIT_FIRST_FC)
@@ -85,7 +88,7 @@ index 298b5c0..cf7e0d3 100644
  
  	if ((cf->len < ae + FC_CONTENT_SZ) ||
  	    ((so->opt.flags & ISOTP_CHECK_PADDING) &&
-@@ -492,7 +491,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -495,7 +494,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  		/* set to IDLE after publishing tx_result */
  		smp_store_release(&so->tx.state, ISOTP_IDLE);
  		wake_up_interruptible(&so->wait);
@@ -94,7 +97,7 @@ index 298b5c0..cf7e0d3 100644
  	}
  
  	/* get static/dynamic communication params from first/every FC frame */
-@@ -556,11 +555,10 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -559,11 +558,10 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  		smp_store_release(&so->tx.state, ISOTP_IDLE);
  		wake_up_interruptible(&so->wait);
  	}
@@ -108,7 +111,7 @@ index 298b5c0..cf7e0d3 100644
  {
  	struct isotp_sock *so = isotp_sk(sk);
  	struct sk_buff *nskb;
-@@ -569,7 +567,7 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
+@@ -572,7 +570,7 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
  	WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
  	if (!len || len > cf->len - pcilen)
@@ -117,7 +120,7 @@ index 298b5c0..cf7e0d3 100644
  
  	if ((so->opt.flags & ISOTP_CHECK_PADDING) &&
  	    chk_pad_fail(so, cf, pcilen + len, so->opt.rxpad_content)) {
-@@ -577,22 +575,21 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
+@@ -580,22 +578,21 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
  		sk->sk_err = EBADMSG;
  		if (!sock_flag(sk, SOCK_DEAD))
  			sk_error_report(sk);
@@ -143,7 +146,7 @@ index 298b5c0..cf7e0d3 100644
  {
  	struct isotp_sock *so = isotp_sk(sk);
  	unsigned int sf_max;
-@@ -607,7 +604,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -610,7 +607,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  
  	/* the first frame has to use the entire frame up to LL_DL length */
  	if (cf->len != so->rx.ll_dl)
@@ -152,7 +155,7 @@ index 298b5c0..cf7e0d3 100644
  
  	/* get the FF_DL */
  	so->rx.len = (cf->data[ae] & 0x0F) << 8;
-@@ -626,7 +623,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -629,7 +626,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  
  		/* unneeded escape sequence => ignore PDU according to spec */
  		if (so->rx.len <= MAX_12BIT_PDU_SIZE)
@@ -161,7 +164,7 @@ index 298b5c0..cf7e0d3 100644
  	}
  
  	/* the PDU must not fit into a SF (FF_DLmin) */
-@@ -636,7 +633,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -639,7 +636,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  		sf_max = so->rx.ll_dl - SF_PCI_SZ8 - ae;
  
  	if (so->rx.len <= sf_max)
@@ -170,7 +173,7 @@ index 298b5c0..cf7e0d3 100644
  
  	/* PDU size > default => try max_pdu_size
  	 *
-@@ -656,7 +653,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -659,7 +656,7 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  	if (so->rx.len > so->rx.buflen) {
  		/* send FC frame with overflow status */
  		isotp_send_fc(sk, ae, ISOTP_FC_OVFLW);
@@ -179,7 +182,7 @@ index 298b5c0..cf7e0d3 100644
  	}
  
  	/* copy the first received data bytes */
-@@ -674,11 +671,10 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
+@@ -677,11 +674,10 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
  
  	/* send our first FC frame */
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
@@ -193,7 +196,7 @@ index 298b5c0..cf7e0d3 100644
  {
  	struct isotp_sock *so = isotp_sk(sk);
  	struct sk_buff *nskb;
-@@ -686,7 +682,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -689,7 +685,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  
  	/* CFs are never longer than the FF */
  	if (cf->len > so->rx.ll_dl)
@@ -202,7 +205,7 @@ index 298b5c0..cf7e0d3 100644
  
  	/* CFs have usually the LL_DL length */
  	if (cf->len < so->rx.ll_dl) {
-@@ -694,17 +690,17 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -697,17 +693,17 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  		 * missing PDU bytes exceed its possible payload
  		 */
  		if (so->rx.len - so->rx.idx > cf->len - ae - N_PCI_SZ)
@@ -223,7 +226,7 @@ index 298b5c0..cf7e0d3 100644
  
  		so->lastrxcf_tstamp = skb->tstamp;
  	}
-@@ -716,7 +712,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -722,7 +718,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  	 * while hrtimer_cancel() above waited for it to finish => recheck
  	 */
  	if (READ_ONCE(so->rx.state) != ISOTP_WAIT_DATA)
@@ -232,7 +235,7 @@ index 298b5c0..cf7e0d3 100644
  
  	if ((cf->data[ae] & 0x0F) != so->rx.sn) {
  		/* wrong sn detected - report 'illegal byte sequence' */
-@@ -726,7 +722,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -732,7 +728,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  
  		/* reset rx state */
  		WRITE_ONCE(so->rx.state, ISOTP_IDLE);
@@ -241,7 +244,7 @@ index 298b5c0..cf7e0d3 100644
  	}
  	so->rx.sn++;
  	so->rx.sn %= 16;
-@@ -747,12 +743,12 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -753,12 +749,12 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  			sk->sk_err = EBADMSG;
  			if (!sock_flag(sk, SOCK_DEAD))
  				sk_error_report(sk);
@@ -256,7 +259,7 @@ index 298b5c0..cf7e0d3 100644
  
  		memcpy(skb_put(nskb, so->rx.len), so->rx.buf,
  		       so->rx.len);
-@@ -760,7 +756,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -766,7 +762,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  		nskb->tstamp = skb->tstamp;
  		nskb->dev = skb->dev;
  		isotp_rcv_skb(nskb, sk);
@@ -265,7 +268,7 @@ index 298b5c0..cf7e0d3 100644
  	}
  
  	/* start rx timeout, isotp_send_fc() restarts it */
-@@ -769,11 +765,10 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -775,11 +771,10 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  
  	/* perform blocksize handling, if enabled */
  	if (!so->rxfc.bs || ++so->rx.bs < so->rxfc.bs)

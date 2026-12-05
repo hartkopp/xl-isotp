@@ -1,4 +1,4 @@
-From b1cf65fa92addce79c07ea32d678bc296372f96b Mon Sep 17 00:00:00 2001
+From b57c7c1ccd7303435440f5300ea5cb66c49141eb Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Thu, 3 Dec 2026 08:44:25 +0000
 Subject: [PATCH 09/24] can: isotp: add N_Ar timeout monitoring for FC
@@ -17,24 +17,29 @@ Supervise the transmission of the FC with the specified N_Ar timeout of
 1 s by using the local echo facility that can provide the required
 L_Data confirmation trigger. The FC is now marked with a separate skb
 uid to identify its local echo which enables the start of the CF timeout
-(N_Cr) at FC tx confirmation time. A CF that is received before the
-local echo of the FC restarts the rx timeout as before.
+(N_Cr) at FC tx confirmation time.
+
+A CF that is received before the local echo of the FC also confirms
+the transmission of the FC: it clears the FC echo tag and restarts the
+rx timeout as before. The tag is also cleared when a new FC is created
+and in isotp_bind().
 
 As the CF timeout is now started with the local echo of the FC, a
 delayed transmission of the FC may lead to a later ETIMEDOUT error.
 
 As the N_As/N_Ar timeouts are now monitored with the local echo,
 frame_txtime only remains in use as an extension of the STmin value for
-the gap between the consecutive frames. Document this in iso15765-2.rst.
+the gap between the consecutive frames. Document this and the ETIMEDOUT
+error for the N_Ar (local echo) timeout in iso15765-2.rst.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- Documentation/networking/iso15765-2.rst |  4 +++-
- net/can/isotp.c                         | 22 ++++++++++++++++++++--
- 2 files changed, 23 insertions(+), 3 deletions(-)
+ Documentation/networking/iso15765-2.rst |  6 +++--
+ net/can/isotp.c                         | 35 +++++++++++++++++++++----
+ 2 files changed, 34 insertions(+), 7 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index 3f768ae..139bca8 100644
+index 3f768ae..1ab8475 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -214,7 +214,9 @@ where the ``can_isotp_options`` structure has the following contents:
@@ -48,10 +53,28 @@ index 3f768ae..139bca8 100644
  
  * ``ext_address``: extended addressing byte, used if the
    ``CAN_ISOTP_EXTEND_ADDR`` flag is specified.
+@@ -339,7 +341,7 @@ RX path errors
+ ~~~~~~~~~~~~~~
+ 
+ ============ ===============================================================
+--ETIMEDOUT   timeout of data reception
++-ETIMEDOUT   timeout of data reception or FC local echo
+ -EILSEQ      sequence number mismatch during a multi-frame reception
+ -EBADMSG     data reception with wrong padding
+ ============ ===============================================================
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 368e50b..d1f98c8 100644
+index 493bad6..a2817cf 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
+@@ -4,7 +4,7 @@
+  * This implementation does not provide ISO-TP specific return values to the
+  * userspace.
+  *
+- * - RX path timeout of data reception leads to -ETIMEDOUT
++ * - RX path timeout of data reception or FC local echo leads to -ETIMEDOUT
+  * - RX path SN mismatch leads to -EILSEQ
+  * - RX path data reception with wrong padding leads to -EBADMSG
+  * - TX path flowcontrol or local echo reception timeout leads to -ECOMM
 @@ -125,7 +125,7 @@ MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "
  #define ISOTP_FC_WT 1		/* wait */
  #define ISOTP_FC_OVFLW 2	/* overflow */
@@ -64,12 +87,31 @@ index 368e50b..d1f98c8 100644
 @@ -176,6 +176,7 @@ struct isotp_sock {
  	u32 force_tx_stmin;
  	u32 force_rx_stmin;
- 	u32 cfecho; /* consecutive frame echo tag */
+ 	u32 cfecho; /* SF/FF/CF echo tag */
 +	u32 fcecho; /* flow control echo tag */
  	u32 tx_gen; /* transfer generation, increased per new tx transfer */
  	u32 tx_result[ISOTP_TX_RESULT_SLOTS]; /* per-generation result slots */
  	struct tpcon rx, tx;
-@@ -315,6 +316,10 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -271,7 +272,7 @@ static enum hrtimer_restart isotp_rx_timer_handler(struct hrtimer *hrtimer)
+ 	struct sock *sk = &so->sk;
+ 
+ 	if (READ_ONCE(so->rx.state) == ISOTP_WAIT_DATA) {
+-		/* we did not get new data frames in time */
++		/* we did not get new data frames or the FC echo in time */
+ 
+ 		/* report 'connection timed out' */
+ 		sk->sk_err = ETIMEDOUT;
+@@ -298,6 +299,9 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+ 	if (so->opt.flags & CAN_ISOTP_LISTEN_MODE)
+ 		return 0;
+ 
++	/* no FC echo pending until the new FC has been sent */
++	WRITE_ONCE(so->fcecho, 0);
++
+ 	nskb = alloc_skb(so->ll.mtu, gfp_any());
+ 	if (!nskb)
+ 		return 1;
+@@ -315,6 +319,10 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  	}
  
  	csx->can_iif = dev->ifindex;
@@ -80,7 +122,7 @@ index 368e50b..d1f98c8 100644
  	nskb->dev = dev;
  	can_skb_set_owner(nskb, sk);
  	ncf = (struct canfd_frame *)nskb->data;
-@@ -339,6 +344,9 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -339,6 +347,9 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  
  	ncf->flags = so->ll.tx_flags;
  
@@ -90,7 +132,7 @@ index 368e50b..d1f98c8 100644
  	can_send_ret = can_send(nskb, 1);
  	if (can_send_ret)
  		pr_notice_once("can-isotp: %s: can_send_ret %pe\n",
-@@ -352,7 +360,7 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -352,7 +363,7 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  	/* reset last CF frame rx timestamp for rx stmin enforcement */
  	so->lastrxcf_tstamp = ktime_set(0, 0);
  
@@ -99,7 +141,17 @@ index 368e50b..d1f98c8 100644
  	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_TIMEOUT, 0),
  		      HRTIMER_MODE_REL_SOFT);
  	return 0;
-@@ -1008,6 +1016,16 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+@@ -694,6 +705,9 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+ 	/* stop the rx timeout only for valid CFs (checked above) */
+ 	hrtimer_cancel(&so->rxtimer);
+ 
++	/* a CF confirms the transmission of the FC as well */
++	WRITE_ONCE(so->fcecho, 0);
++
+ 	/* isotp_rx_timer_handler() may have raced us for so->rx.state
+ 	 * while hrtimer_cancel() above waited for it to finish => recheck
+ 	 */
+@@ -1008,6 +1022,16 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
  	 */
  	spin_lock(&so->rx_lock);
  
@@ -116,6 +168,17 @@ index 368e50b..d1f98c8 100644
  	/* so->cfecho may since belong to a new transfer; recheck under lock */
  	if (READ_ONCE(so->cfecho) != csx->can_skb_uid)
  		goto out_unlock;
+@@ -1662,8 +1686,9 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
+ 	so->rxid = rx_id;
+ 	so->txid = tx_id;
+ 
+-	/* no consecutive frame echo skb in flight */
++	/* no consecutive frame or flow control echo skb in flight */
+ 	WRITE_ONCE(so->cfecho, 0);
++	WRITE_ONCE(so->fcecho, 0);
+ 
+ 	/* register for echo skb's first (no echo traffic at this point) */
+ 	err = can_rx_register(net, dev, tx_id, SINGLE_MASK(tx_id),
 -- 
 2.43.0
 

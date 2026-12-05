@@ -1,4 +1,4 @@
-From 997e35898fc74d3eac801bf93c13149d73acde50 Mon Sep 17 00:00:00 2001
+From 8a0df02894acfb8979f7e5fa99639133b6670817 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 7 Nov 2026 12:05:33 +0100
 Subject: [PATCH 03/24] can: enable memcg accounting for user triggered
@@ -45,12 +45,6 @@ The following allocations are accounted:
 - j1939: the SO_J1939_FILTER filters and the per device j1939_priv,
   which is created by the first bind() to a CAN device
 
-The CAN socket structures are allocated with GFP_KERNEL_ACCOUNT in
-sk_alloc() instead of creating dedicated slab caches with
-proto_register(), as the CAN protocols copy socket options directly
-from their socket structures to user space, which would require
-usercopy whitelists for these caches.
-
 memdup_sockptr() does not support memcg accounting, so the filters are
 allocated with the GFP_USER | __GFP_NOWARN flags of memdup_sockptr()
 plus __GFP_ACCOUNT and copied explicitly.
@@ -67,6 +61,7 @@ used when the administrator has increased the max_pdu_size module
 parameter. The j1939 RX sessions are allocated in softirq context and
 can not be attributed to a single process, as their data is delivered
 to all matching sockets.
+
 The j1939 TX sessions only exist for the duration of a transfer and the
 can-gw jobs require CAP_NET_ADMIN in the initial user namespace, so
 they are not changed. The local j1939 ECUs created by bind() are
@@ -183,7 +178,7 @@ index dc9e289..f3d93a2 100644
  				kfree(op->frames);
  				kfree(op);
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 98a7e48..3b83507 100644
+index 80ea1f1..f8bf62c 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -609,7 +609,12 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)
