@@ -1,4 +1,4 @@
-From 51d040b76912188d2d577fb5cb0cdd074fcf2f11 Mon Sep 17 00:00:00 2001
+From cac1b297b185231887e08e8e6179462496b4ee88 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:11:29 +0000
 Subject: [PATCH 10/24] can: isotp: check the CAN FD tx_flags in

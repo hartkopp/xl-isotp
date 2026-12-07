@@ -1,4 +1,4 @@
-From 628eb31f5b78e494487c0d32f8078a00db32a490 Mon Sep 17 00:00:00 2001
+From 563d66648793f222ead1682dadc7b937f0c74f58 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:36:24 +0100
 Subject: [PATCH 24/24] can: isotp: introduce CAN_ISOTP_MIN_TX_DL
