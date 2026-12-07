@@ -6,9 +6,11 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 (RTNL-Stalls, CAN_ISOTP- und netlink-Fixes) sind über den net-Tree in
 Mainline angekommen und hier nicht mehr enthalten.
 
-Der Stand entspricht `75_can_next` nach den Reviews von v6 und ist noch
-nicht als v7 verschickt. v6 ("[PATCH can-next v6 00/24]"):
-<https://lore.kernel.org/linux-can/20261205-getsockopt-memcg-isotp-v6-0-9d42c52a90df@hartkopp.net/>
+Der Stand entspricht `75_can_next` nach den Reviews von v6 und ist als
+"[PATCH can-next v7 00/24]" verschickt:
+<https://lore.kernel.org/linux-can/20261207-getsockopt-memcg-isotp-v7-0-7f0eff3b5354@hartkopp.net/>
+
+v6: <https://lore.kernel.org/linux-can/20261205-getsockopt-memcg-isotp-v6-0-9d42c52a90df@hartkopp.net/>
 
 Die Patches 7 bis 9 ersetzen die Patches 7 und 8 aus v4: die Timeouts
 nach ISO 15765-2 (N_As/N_Ar, N_Bs, N_Cr) starten mit dem lokalen Echo der
@@ -151,7 +153,8 @@ jeweils.
 
 - Die Patches 1 bis 24 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4.
-- **Noch nicht übersetzt und getestet sind die Änderungen gegenüber v6.**
+- v7 ist übersetzt (`75_can_next` mit `build_series.sh` ohne Fehler).
+  **Noch nicht zur Laufzeit getestet sind die Änderungen gegenüber v6.**
   Der folgende Teststand bezieht sich auf v6 bzw. v5.
 - v6 ist mit `split_v3` übersetzt und zur Laufzeit getestet (Patches 1
   bis 24 identisch): Funktionstests can-tests `functest/isotp` (Branch
