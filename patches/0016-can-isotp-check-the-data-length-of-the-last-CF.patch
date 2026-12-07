@@ -1,4 +1,4 @@
-From 66177aa8a5189aac1b2cd43971958c34bf5c7d98 Mon Sep 17 00:00:00 2001
+From 2b324783ce2505a45098b7d881752ec6349f065c Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:37 +0000
 Subject: [PATCH 16/24] can: isotp: check the data length of the last CF
@@ -22,7 +22,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+), 2 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index f707fac..2c9c6dc 100644
+index a9fc1de..bc753b4 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -692,8 +692,10 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
