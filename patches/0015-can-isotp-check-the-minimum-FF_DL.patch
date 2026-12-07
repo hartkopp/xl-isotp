@@ -1,4 +1,4 @@
-From b2cde47a169f3d03e94cf4c136d24476d1c752c8 Mon Sep 17 00:00:00 2001
+From 7e0351576b4a5b2e799523003320b220a4355b9c Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 21 Nov 2026 08:44:26 +0000
 Subject: [PATCH 15/30] can: isotp: check the minimum FF_DL
@@ -28,7 +28,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 7 insertions(+), 4 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index aa3f239..f707fac 100644
+index 99835bd..a9fc1de 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -597,8 +597,8 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,

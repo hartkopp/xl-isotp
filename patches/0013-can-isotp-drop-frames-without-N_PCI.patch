@@ -1,4 +1,4 @@
-From 0c61406f4d4d875f0d6ca7f50c9fef7f84e22073 Mon Sep 17 00:00:00 2001
+From baa85612f460aa927717d7bdbc564da160584f1b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:36 +0000
 Subject: [PATCH 13/30] can: isotp: drop frames without N_PCI
@@ -7,16 +7,9 @@ isotp_rcv() reads the address extension and the N_PCI without checking
 the CAN frame data length. So frames with CAN_DL < ae + N_PCI_SZ are
 processed with the data bytes beyond CAN_DL, e.g. as SF, CF or FC.
 
-As the data of the CAN frame structure is always present, the reads stay
-within the skb. But the processed values are no content of the received
-CAN frame, e.g. a frame with CAN_DL 0 was processed as SF with SF_DL 0
-from the zero-filled data of the CAN drivers.
-
-Drop these frames as they are no valid N_PDUs. The new check only
-ensures that the N_PCI (and the AE) is contained in the CAN frame. The
-content of the N_PCI is checked afterwards when the specific N_PDU type
-is processed. As only invalid frames are affected, there is no Fixes
-tag.
+Drop these frames as N_PDUs without N_PCI do not comply with
+ISO 15765-2. The content of the N_PCI is checked afterwards when the
+specific N_PDU type is processed.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
@@ -24,7 +17,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index bf2f295..69923f5 100644
+index 2b35e91..94b1aa5 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -796,6 +796,10 @@ static void isotp_rcv(struct sk_buff *skb, void *data)

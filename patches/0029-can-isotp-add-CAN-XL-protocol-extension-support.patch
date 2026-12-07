@@ -1,4 +1,4 @@
-From 03b66fe1b6280b9ed29c100205e05ee9ee02bfc8 Mon Sep 17 00:00:00 2001
+From 643c707c665b026c5281714e4d878a19d560954c Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 12:26:22 +0200
 Subject: [PATCH 29/30] can: isotp: add CAN XL protocol extension support
@@ -626,7 +626,7 @@ index 885e8ba..056eae6 100644
  		break;
  
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index 4df4d1f..e34857f 100644
+index d6c02d2..4e0b556 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
 @@ -100,22 +100,44 @@ static bool isotp_tx_gen_done(struct isotp_sock *so, u32 gen)
@@ -741,7 +741,7 @@ index 4df4d1f..e34857f 100644
  	}
  
  	return aepcilen;
-@@ -594,7 +629,11 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -596,7 +631,11 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	reqlen = min_t(int, size, space);
  	datalen = reqlen + aepcilen;
  

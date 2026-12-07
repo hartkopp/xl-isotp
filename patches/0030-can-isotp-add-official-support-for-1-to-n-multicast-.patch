@@ -1,4 +1,4 @@
-From 2295ab57712e5aa1f8b7acbb3f0ed484c97c4f90 Mon Sep 17 00:00:00 2001
+From 08adb3d7b6eb884206aa0ef193c20593af8874fe Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 20:47:24 +0200
 Subject: [PATCH 30/30] can: isotp: add official support for 1-to-n multicast
@@ -125,7 +125,7 @@ index 056eae6..e5f9d41 100644
  		/* rx path: first frame */
  		isotp_rcv_ff(sk, data, datalen);
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index e34857f..823e03d 100644
+index 4e0b556..d701d8b 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
 @@ -354,14 +354,19 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
@@ -158,7 +158,7 @@ index e34857f..823e03d 100644
  		*(aepci + ae + 1) = (u8)so->tx.len & 0xFFU;
  		ff_pci_sz = FF_PCI_SZ12;
  	}
-@@ -701,7 +706,8 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -703,7 +708,8 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  
  		so->tx.idx += so->tx.ll_dl - aepcilen;
  

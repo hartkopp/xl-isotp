@@ -1,4 +1,4 @@
-From d01b20a3cc554b890598e64d2526af1d282239b5 Mon Sep 17 00:00:00 2001
+From 19d4d03582ad5d54b6cf6f3e8dd43f6c2ec3ea64 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 18:43:55 +0100
 Subject: [PATCH 28/30] can: isotp: rework CAN frame structure access for CAN
@@ -445,7 +445,7 @@ index 923eb53..885e8ba 100644
  	}
  
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index 0f31d1b..4df4d1f 100644
+index a3e0c52..d6c02d2 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
 @@ -97,13 +97,61 @@ static bool isotp_tx_gen_done(struct isotp_sock *so, u32 gen)
@@ -770,7 +770,7 @@ index 0f31d1b..4df4d1f 100644
  }
  
  void isotp_rcv_echo(struct sk_buff *skb, void *data)
-@@ -408,13 +489,20 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -410,13 +491,20 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	struct sk_buff *skb;
  	struct can_skb_ext *csx;
  	struct net_device *dev;
@@ -793,7 +793,7 @@ index 0f31d1b..4df4d1f 100644
  	int err;
  
  	if (!READ_ONCE(so->bound) || READ_ONCE(so->tx.state) == ISOTP_SHUTDOWN)
-@@ -486,19 +574,27 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -488,19 +576,27 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  		goto err_out_drop;
  	}
  
@@ -828,7 +828,7 @@ index 0f31d1b..4df4d1f 100644
  
  	dev = dev_get_by_index(sock_net(sk), so->ifindex);
  	if (!dev) {
-@@ -506,7 +602,7 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -508,7 +604,7 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  		goto err_out_drop;
  	}
  
@@ -837,7 +837,7 @@ index 0f31d1b..4df4d1f 100644
  				  &err);
  	if (!skb) {
  		dev_put(dev);
-@@ -526,48 +622,45 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -528,48 +624,45 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	/* set uid in tx skb to identify the local echo frame */
  	can_set_skb_uid(csx);
  
@@ -911,7 +911,7 @@ index 0f31d1b..4df4d1f 100644
  
  		if (isotp_bc_flags(so) == CAN_ISOTP_CF_BROADCAST) {
  			/* set timer for FC-less operation (N_As + N_Cs) */
-@@ -608,8 +701,6 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -610,8 +703,6 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	spin_unlock_bh(&so->sm_lock);
  
  	/* send the first or only CAN frame */

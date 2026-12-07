@@ -1,4 +1,4 @@
-From 596484e7080dea1a56d748da17e426508a3ccfb5 Mon Sep 17 00:00:00 2001
+From 6f0b3e0d24875ea8df3f8c77b544e1a87bfefef9 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Nov 2026 10:59:58 +0000
 Subject: [PATCH 01/30] can: raw: read socket options under conf_lock in

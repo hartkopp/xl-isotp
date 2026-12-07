@@ -1,4 +1,4 @@
-From c1b422c7f0f4e1f628fee42d09b63a085a6a01d8 Mon Sep 17 00:00:00 2001
+From 61708970e89c7a23dae3a77629f1b0725cf65c15 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 29 Dec 2025 21:12:20 +0100
 Subject: [PATCH 14/30] can: isotp: drop FF frames with invalid length
@@ -24,7 +24,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 4 insertions(+)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 69923f5..aa3f239 100644
+index 94b1aa5..99835bd 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -625,6 +625,10 @@ static int isotp_rcv_ff(struct sock *sk, struct canfd_frame *cf, int ae)

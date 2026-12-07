@@ -1,4 +1,4 @@
-From 25734a00a8ea687bc15dae1b2dba7666dfb3ac55 Mon Sep 17 00:00:00 2001
+From fc058e8c35901885f0b8ed620e7fd24c5eb3ad42 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:56:13 +0000
 Subject: [PATCH 11/30] can: isotp: reject reserved STmin values in
@@ -74,10 +74,10 @@ index 7f9fb59..8b1cf7c 100644
  
  /* link layer default values => make use of Classical CAN frames */
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index cea50bd..01079ce 100644
+index fbb58be..85dfa27 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -1808,9 +1808,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+@@ -1810,9 +1810,17 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
  		break;
  	}
  
