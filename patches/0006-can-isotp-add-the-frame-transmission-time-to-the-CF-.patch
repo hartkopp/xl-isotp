@@ -1,4 +1,4 @@
-From c841922cd527a9127dfd3e5a660193face2a6258 Mon Sep 17 00:00:00 2001
+From 42d3991cd5e0f14cb8f09e048be9e572a4aec0d5 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 28 Nov 2026 11:46:03 +0000
 Subject: [PATCH 06/30] can: isotp: add the frame transmission time to the CF
@@ -17,6 +17,9 @@ time is missing.
 
 Add the frame transmission time to the CF broadcast gap in both cases
 like in the flow control mode and document the gap in iso15765-2.rst.
+
+This aligns the CF gap of the CAN_ISOTP_CF_BROADCAST mode with the
+ISO 15765-2 behaviour and is no bug fix.
 
 Additionally fix the unit of the values of the CAN_ISOTP_TX_STMIN and
 CAN_ISOTP_RX_STMIN socket options in iso15765-2.rst. Both values are

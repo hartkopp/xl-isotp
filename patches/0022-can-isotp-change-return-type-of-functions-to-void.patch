@@ -1,4 +1,4 @@
-From 1b1a5a7ff7e39f3efe94b2bb43c1cf52f240dfeb Mon Sep 17 00:00:00 2001
+From c2c0baa4bf23e37ef2ae9a63d743bfe04f2376e7 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 13:41:26 +0100
 Subject: [PATCH 22/30] can: isotp: change return type of functions to void

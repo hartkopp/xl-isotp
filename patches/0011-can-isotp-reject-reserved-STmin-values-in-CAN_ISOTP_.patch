@@ -1,4 +1,4 @@
-From fc058e8c35901885f0b8ed620e7fd24c5eb3ad42 Mon Sep 17 00:00:00 2001
+From 17cfdc7fbf71b2b2547af960718116756d7f217d Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 11:56:13 +0000
 Subject: [PATCH 11/30] can: isotp: reject reserved STmin values in
@@ -7,19 +7,20 @@ Subject: [PATCH 11/30] can: isotp: reject reserved STmin values in
 The STmin value of struct can_isotp_fc_options is sent in the flow
 control frames of the receiver. ISO 15765-2 reserves the values 0x80 -
 0xF0 and 0xFA - 0xFF, but CAN_ISOTP_RECV_FC accepted any value and the
-reserved values were sent on the bus. The sender side replaces received
-reserved values with 0x7F already.
+reserved values were sent on the bus.
 
 So far the STmin value was intentionally not checked, as stated in the
 remark on the CAN_ISOTP_DEFAULT_RECV_* values in isotp.h, so that a
 CAN_ISOTP socket could also act like a non-compliant ECU for testing
-purposes. But a CAN_ISOTP socket should only send flow control frames
-that comply with ISO 15765-2. Flow control frames with reserved STmin
-values to test other ISO-TP implementations can be sent with CAN_RAW
-sockets.
+purposes. This was a bad design decision in the initial implementation:
+a CAN_ISOTP socket should only send flow control frames that comply
+with ISO 15765-2.
 
-This is an intentional tightening of the uAPI and no bug fix: reject
-the reserved STmin values with -EINVAL before the options are applied.
+Flow control frames with reserved STmin values to test other ISO-TP
+implementations can be created with CAN_RAW based test programs.
+
+Reject the reserved STmin values with -EINVAL before the options are
+applied. This intentionally tightens the uAPI and is no bug fix.
 
 Update the remark in isotp.h and document the rejected values in
 iso15765-2.rst. Additionally fix the name of struct

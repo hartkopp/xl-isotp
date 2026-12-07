@@ -1,4 +1,4 @@
-From 61708970e89c7a23dae3a77629f1b0725cf65c15 Mon Sep 17 00:00:00 2001
+From 62c32aabab371a22e052c9582aac1c0e15701338 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 29 Dec 2025 21:12:20 +0100
 Subject: [PATCH 14/30] can: isotp: drop FF frames with invalid length
@@ -15,8 +15,8 @@ bit value representation shall be ignored according to ISO 15765-2:2016.
 
 So far these FFs were accepted and answered with a FC. Drop them without
 sending a FC. Like any other received FF, such a FF terminates an ongoing
-reception. As only FFs from a non-compliant sender are affected, there is
-no Fixes tag.
+reception. As only FFs that do not comply with ISO 15765-2 are affected,
+there is no Fixes tag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

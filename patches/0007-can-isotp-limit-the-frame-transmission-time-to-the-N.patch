@@ -1,4 +1,4 @@
-From faf4eb11294730e3feb1224e53e4ffa680881ef4 Mon Sep 17 00:00:00 2001
+From 81d06480391ae0a0532f4c70b30098f2536c8eac Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 07/30] can: isotp: limit the frame transmission time to the
@@ -12,11 +12,11 @@ ISO 15765-2 defines a timeout of 1000 ms for N_As/N_Ar, i.e. for the
 transmission of a CAN frame on the sender and the receiver side. So far
 frame_txtime accepted any value up to 0xFFFFFFFE ns (about 4.3 s).
 
-This is an intentional tightening of the uAPI and no bug fix: reject
-frame_txtime values above the N_As/N_Ar timeout of 1 s with -EINVAL
-before the options are applied and document the limit and the unit in
-isotp.h and iso15765-2.rst. Larger gaps between the consecutive frames
-can be configured with the CAN_ISOTP_TX_STMIN socket option and the
+Reject frame_txtime values above the N_As/N_Ar timeout of 1 s with
+-EINVAL before the options are applied. This intentionally tightens the
+uAPI and is no bug fix. Document the limit and the unit in isotp.h and
+iso15765-2.rst. Larger gaps between the consecutive frames can be
+configured with the CAN_ISOTP_TX_STMIN socket option and the
 CAN_ISOTP_FORCE_TXSTMIN flag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>

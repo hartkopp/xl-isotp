@@ -1,4 +1,4 @@
-From 7a602afddd9cc23d3abb46f9444bc3af994c761a Mon Sep 17 00:00:00 2001
+From d1ad2c381a2f58dac7cc158073bc229effc7562e Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 30 Nov 2026 10:02:53 +0000
 Subject: [PATCH 08/30] can: isotp: add N_As timeout monitoring for SF/FF/CF
@@ -44,6 +44,8 @@ instead of the former local echo timeout of 2 s, the ECOMM error may be
 reported earlier. As the FC timeout (N_Bs) is now started with the local
 echo of the FF, a delayed transmission of the FF may lead to a later
 ECOMM error for a missing FC.
+
+This adds missing functionality and is no bug fix.
 
 Reported-by: Wentian Ye <yewentian395@gmail.com>
 Closes: https://lore.kernel.org/linux-can/eb5e9618-3dbf-42cb-a635-752ff9fbcb99@hartkopp.net/

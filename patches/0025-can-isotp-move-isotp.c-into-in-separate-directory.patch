@@ -1,4 +1,4 @@
-From 4f611c408e6174bf949ca81c8ecb792cfe3b823c Mon Sep 17 00:00:00 2001
+From eb6d207431f550947fefefd506cbcb3eb885fa7e Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:54:59 +0100
 Subject: [PATCH 25/30] can: isotp: move isotp.c into in separate directory
