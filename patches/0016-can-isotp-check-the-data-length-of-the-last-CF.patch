@@ -1,4 +1,4 @@
-From 2b324783ce2505a45098b7d881752ec6349f065c Mon Sep 17 00:00:00 2001
+From dab1219ec6f9e1669f55fbc077bfd41deb26460a Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 20:33:37 +0000
 Subject: [PATCH 16/24] can: isotp: check the data length of the last CF
@@ -13,8 +13,8 @@ Drop a short CF when the missing PDU bytes exceed its possible payload
 increases cf->len. isotp_rcv() ensures cf->len >= ae + N_PCI_SZ, so
 the payload size can not underflow.
 
-As only CFs from a non-compliant sender are affected and the copied CF
-data stays within the receive buffer, there is no Fixes tag.
+As only CFs that do not comply with ISO 15765-2 are affected and the
+copied CF data stays within the receive buffer, there is no Fixes tag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

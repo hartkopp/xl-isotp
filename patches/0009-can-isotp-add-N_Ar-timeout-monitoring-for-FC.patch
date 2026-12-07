@@ -1,4 +1,4 @@
-From 97a8e23da16632bc13b5e12cca85a5f8a8f38ae0 Mon Sep 17 00:00:00 2001
+From 82d941323390cbf86b215e4402b777ef0bf53de9 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Thu, 3 Dec 2026 08:44:25 +0000
 Subject: [PATCH 09/24] can: isotp: add N_Ar timeout monitoring for FC
@@ -33,6 +33,8 @@ As the N_As/N_Ar timeouts are now monitored with the local echo,
 frame_txtime only remains in use as an extension of the STmin value for
 the gap between the consecutive frames. Document this and the ETIMEDOUT
 error for the N_Ar (local echo) timeout in iso15765-2.rst.
+
+This adds missing functionality and is no bug fix.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

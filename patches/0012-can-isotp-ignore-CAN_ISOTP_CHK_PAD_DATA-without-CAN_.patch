@@ -1,4 +1,4 @@
-From f87544daa6fcbaeebb2316db74a15bda95cf466b Mon Sep 17 00:00:00 2001
+From 24946eeef051f94a3270c8e3af7eae3bb4716b7f Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sun, 22 Nov 2026 12:48:49 +0000
 Subject: [PATCH 12/24] can: isotp: ignore CAN_ISOTP_CHK_PAD_DATA without
@@ -17,8 +17,9 @@ every received frame: SFs and the last CF of a PDU are dropped with
 EBADMSG and every FC aborts the transmission with EBADMSG.
 
 Ignore CAN_ISOTP_CHK_PAD_DATA without CAN_ISOTP_RX_PADDING in this case
-as well, as documented. This only affects a flag combination that has
-never been able to receive any PDU. Therefore the patch has no Fixes tag.
+as well, as documented. As this flag combination has never been able to
+receive any PDU, no working setup depends on the old behaviour.
+Therefore the patch has no Fixes tag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

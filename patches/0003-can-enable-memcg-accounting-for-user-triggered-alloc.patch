@@ -1,4 +1,4 @@
-From 02005d54a7bac0edc8fc55a2a5071d9873e47074 Mon Sep 17 00:00:00 2001
+From e9960ee46c11716e893ee2a823526c67046a9d29 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Sat, 7 Nov 2026 12:05:33 +0100
 Subject: [PATCH 03/24] can: enable memcg accounting for user triggered

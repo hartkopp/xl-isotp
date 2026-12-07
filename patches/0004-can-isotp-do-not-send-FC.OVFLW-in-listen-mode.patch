@@ -1,4 +1,4 @@
-From 7b608cab6b57c4c3bb2ac609c095579456b5ca6b Mon Sep 17 00:00:00 2001
+From 3cfde15e21029ec634fa6e33f6ee5f73012b6da2 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 21:10:39 +0000
 Subject: [PATCH 04/24] can: isotp: do not send FC.OVFLW in listen mode
