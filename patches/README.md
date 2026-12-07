@@ -33,6 +33,10 @@ Reviews von v6 (Sashiko und netdev-Bot):
   das Beispiel mit SF_DL 0 und ohne Satz zum fehlenden Fixes-Tag.
 - **Patch 18**: Die Message nennt den txfrtimer, der ohne `sm_lock` den
   nächsten CF in `ISOTP_SENDING` sendet.
+- **Patch 5 bis 9, 11, 12 und 14 bis 16**: Die Messages begründen die
+  fehlenden Fixes-Tags und die Verschärfungen der uAPI genauer, wo möglich
+  mit ISO 15765-2. Patch 11 nennt das bisherige Senden reservierter
+  STmin-Werte eine Fehlentscheidung der ersten Implementierung.
 
 ## Patches 1 bis 3: Rest der bisherigen Serie
 

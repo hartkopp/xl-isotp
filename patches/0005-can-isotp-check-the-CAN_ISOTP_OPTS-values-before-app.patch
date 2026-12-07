@@ -1,4 +1,4 @@
-From 94b49aba4a4e035405f9d1dfa3f6f736ec5ee165 Mon Sep 17 00:00:00 2001
+From c6eebf21d2e85861cd0420f807a9c740ea07364f Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 05/24] can: isotp: check the CAN_ISOTP_OPTS values before
@@ -20,6 +20,9 @@ instead of applying a modified set of options.
 Use hweight32() to check that only one of the broadcast flags is set, so
 that further broadcast flags can be added to ISOTP_ALL_BC_FLAGS without
 changing the check.
+
+As the invalid flag combination is rejected with -EINVAL as before and
+valid configurations are not affected, there is no Fixes tag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
