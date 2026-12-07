@@ -1,4 +1,4 @@
-From c6eebf21d2e85861cd0420f807a9c740ea07364f Mon Sep 17 00:00:00 2001
+From 85c8c665630a0c8a75775d5e919ce1f292ff81ad Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 05/30] can: isotp: check the CAN_ISOTP_OPTS values before
@@ -15,14 +15,15 @@ outside of lock_sock()") the option values are copied from user space
 into a local buffer before the lock is taken. Check the broadcast flags
 in this copy and reject an invalid combination before so->opt is
 changed. A rejected setsockopt() now leaves all socket options untouched
-instead of applying a modified set of options.
+instead of applying a modified set of options or making prioritizations
+of invalid flag combinations.
 
 Use hweight32() to check that only one of the broadcast flags is set, so
 that further broadcast flags can be added to ISOTP_ALL_BC_FLAGS without
 changing the check.
 
-As the invalid flag combination is rejected with -EINVAL as before and
-valid configurations are not affected, there is no Fixes tag.
+As this only changes the handling of an invalid flag combination, there
+is no Fixes tag.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---

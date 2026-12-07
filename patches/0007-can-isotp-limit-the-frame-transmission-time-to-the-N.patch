@@ -1,4 +1,4 @@
-From 81d06480391ae0a0532f4c70b30098f2536c8eac Mon Sep 17 00:00:00 2001
+From 997512283d52a1195d4eeb64601b8b570eb63605 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 20 Nov 2026 13:13:51 +0000
 Subject: [PATCH 07/30] can: isotp: limit the frame transmission time to the

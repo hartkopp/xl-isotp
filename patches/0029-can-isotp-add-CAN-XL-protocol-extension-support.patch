@@ -1,4 +1,4 @@
-From e4251e2725a6a026dee4ac4e1d1237a58b9f8cfc Mon Sep 17 00:00:00 2001
+From 59bfdca38b1d06b6e95771c294e45143041e60c6 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 12:26:22 +0200
 Subject: [PATCH 29/30] can: isotp: add CAN XL protocol extension support
