@@ -6,8 +6,8 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 (RTNL-Stalls, CAN_ISOTP- und netlink-Fixes) sind über den net-Tree in
 Mainline angekommen und hier nicht mehr enthalten.
 
-Der Stand entspricht `75_can_next` nach den Reviews von v5 und ist als
-"[PATCH can-next v6 00/24]" verschickt:
+Der Stand entspricht `75_can_next` nach den Reviews von v6 und ist noch
+nicht als v7 verschickt. v6 ("[PATCH can-next v6 00/24]"):
 <https://lore.kernel.org/linux-can/20261205-getsockopt-memcg-isotp-v6-0-9d42c52a90df@hartkopp.net/>
 
 Die Patches 7 bis 9 ersetzen die Patches 7 und 8 aus v4: die Timeouts
@@ -15,33 +15,24 @@ nach ISO 15765-2 (N_As/N_Ar, N_Bs, N_Cr) starten mit dem lokalen Echo der
 gesendeten CAN-Frames. Die Spalte "v4" nennt die Nummer des Patches in
 "[PATCH can-next v4 00/23]".
 
-## Änderungen gegenüber v5
+## Änderungen gegenüber v6
 
-Die Nummerierung entspricht "[PATCH can-next v5 00/24]". Geändert nach den
-Reviews von v5 (Sashiko und netdev-Bot):
+Die Nummerierung entspricht "[PATCH can-next v6 00/24]". Geändert nach den
+Reviews von v6 (Sashiko und netdev-Bot):
 
-- **Patch 1, 2 und 5** zitieren die Mutex-Commits mit Hash
-  (`f7c5b6e19684`, `c781fc329528`).
-- **Patch 2** nullt die lokale Variable, damit keine nicht initialisierten
-  Padding-Bytes in den User-Space gelangen.
-- **Patch 3**: Der Absatz zu `sk_alloc()` und eigenen Slab-Caches ist
-  entfernt.
-- **Patch 8** stoppt alle tx-Timer, wenn `can_send()` für den ersten Frame
-  fehlschlägt (ein zwischenzeitlich empfangener FC kann sie gestartet
-  haben). Die Kommentare zu `echotimer` und `cfecho` nennen SF/FF/CF, die
-  Message nennt das spätere ECOMM für einen fehlenden FC nach einem
-  verzögerten FF.
-- **Patch 9** löscht `fcecho` beim Erzeugen eines neuen FC, bei einem CF
-  vor dem Echo des FC und in `isotp_bind()`. `ETIMEDOUT` für den
-  N_Ar-Timeout ist im Dateikopf, im Kommentar des rx-Timers und in
-  `iso15765-2.rst` dokumentiert.
-- **Patch 10**: Der Kommentar zu `tx_flags` in `isotp.h` gilt nur für CAN
-  FD, der Hinweis auf ein im Treiber fest konfiguriertes BRS ist entfernt
-  (BRS wird immer pro Frame gewählt), `CAN_MTU` heißt CAN CC. Die Message
-  begründet das gesetzte `CANFD_FDF` mit Kompatibilität; ein
-  Read-Modify-Write der Socket-Optionen ist kein Anwendungsfall.
-- **Patch 18**: Die Message beschreibt, was `sm_lock` serialisiert und
-  dass die Timer-Callbacks ohne `sm_lock` laufen.
+- **Patch 5** zitiert `43c973a0887d`, mit dem die Socket-Optionen vor dem
+  Locking in einen lokalen Puffer kopiert werden (statt `c781fc329528`).
+- **Patch 8** setzt die skb uid des FC (bisher in Patch 9). Ohne uid passt
+  das Echo eines FC auf den Marker `cfecho == 0` ("kein Echo ausstehend")
+  und würde den FC-Timeout (N_Bs) nach dem Echo des FF neu starten. Der
+  Kommentar lautet "set uid in tx skb for the FC echo".
+- **Patch 9** wertet ein passendes `fcecho` nur in `ISOTP_WAIT_DATA` aus,
+  sonst geht die Prüfung bei `cfecho` weiter. So kann ein veraltetes
+  `fcecho` nicht das Echo eines SF/FF/CF übernehmen.
+- **Patch 13**: Die Message begründet das Verwerfen mit ISO 15765-2, ohne
+  das Beispiel mit SF_DL 0 und ohne Satz zum fehlenden Fixes-Tag.
+- **Patch 18**: Die Message nennt den txfrtimer, der ohne `sm_lock` den
+  nächsten CF in `ISOTP_SENDING` sendet.
 
 ## Patches 1 bis 3: Rest der bisherigen Serie
 
@@ -100,11 +91,13 @@ betrifft eine korrekte Konfiguration, daher `Fixes: e057dd3fc20f` und
   Flow Control war gar nicht überwacht). Der FC-Timeout (N_Bs) startet mit
   dem Echo des FF; ein FC vor dem Echo bestätigt den FF ebenfalls.
   `ISOTP_TIMEOUT` ersetzt `ISOTP_FC_TIMEOUT` und `ISOTP_ECHO_TIMEOUT`,
-  `ECOMM` für den Echo-Timeout ist dokumentiert.
+  `ECOMM` für den Echo-Timeout ist dokumentiert. Der FC bekommt eine skb
+  uid, damit sein Echo nicht als Echo eines SF/FF/CF gilt.
 - **Patch 9** überwacht die Übertragung des FC über das lokale Echo mit dem
-  N_Ar-Timeout von 1 s (eigene skb uid, `fcecho`). Der CF-Timeout (N_Cr)
-  startet mit dem Echo des FC. `frame_txtime` wirkt danach nur noch als
-  Verlängerung von STmin im CF-Abstand.
+  N_Ar-Timeout von 1 s (`fcecho` mit der skb uid des FC, nur in
+  `ISOTP_WAIT_DATA` ausgewertet). Der CF-Timeout (N_Cr) startet mit dem
+  Echo des FC. `frame_txtime` wirkt danach nur noch als Verlängerung von
+  STmin im CF-Abstand.
 - **Patch 10** lässt bei CAN FD nur `CANFD_BRS` und `CANFD_FDF` in
   `tx_flags` zu (bewusste Verschärfung der uAPI) und setzt `CANFD_FDF` für
   CAN FD immer, sodass `getsockopt()` die Flags der erzeugten Frames
@@ -154,11 +147,13 @@ jeweils.
 
 - Die Patches 1 bis 24 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4.
-- Die Änderungen gegenüber v5 sind mit `split_v3` übersetzt und zur
-  Laufzeit getestet (v6, Patches 1 bis 24 identisch): Funktionstests
-  can-tests `functest/isotp` (Branch `isotp_ft`, 758b729) mit 442 Tests
-  alle bestanden, nur die beiden bekannten netem-FINDINGs. Der folgende
-  Teststand nur mit diesen 24 Patches bezieht sich auf v5.
+- **Noch nicht übersetzt und getestet sind die Änderungen gegenüber v6.**
+  Der folgende Teststand bezieht sich auf v6 bzw. v5.
+- v6 ist mit `split_v3` übersetzt und zur Laufzeit getestet (Patches 1
+  bis 24 identisch): Funktionstests can-tests `functest/isotp` (Branch
+  `isotp_ft`, 758b729) mit 442 Tests alle bestanden, nur die beiden
+  bekannten netem-FINDINGs. Der folgende Teststand nur mit diesen 24
+  Patches bezieht sich auf v5.
 - Übersetzt und zur Laufzeit getestet (v5): Funktionstests can-tests
   `functest/isotp` (Branch `isotp_ft`, fc06315): alle CC- und CAN FD-Tests
   bestanden, einschließlich der Timeouts N_As/N_Ar, N_Bs und N_Cr ab dem
