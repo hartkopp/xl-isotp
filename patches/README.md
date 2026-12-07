@@ -153,14 +153,11 @@ jeweils.
 
 - Die Patches 1 bis 24 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4.
-- v7 ist übersetzt (`75_can_next` mit `build_series.sh` ohne Fehler).
-  **Noch nicht zur Laufzeit getestet sind die Änderungen gegenüber v6.**
-  Der folgende Teststand bezieht sich auf v6 bzw. v5.
-- v6 ist mit `split_v3` übersetzt und zur Laufzeit getestet (Patches 1
-  bis 24 identisch): Funktionstests can-tests `functest/isotp` (Branch
-  `isotp_ft`, 758b729) mit 442 Tests alle bestanden, nur die beiden
-  bekannten netem-FINDINGs. Der folgende Teststand nur mit diesen 24
-  Patches bezieht sich auf v5.
+- v7 ist übersetzt (`75_can_next` mit `build_series.sh` ohne Fehler) und
+  mit `split_v3` zur Laufzeit getestet (Patches 1 bis 24 identisch):
+  Funktionstests can-tests `functest/isotp` (Branch `isotp_ft`, 758b729)
+  mit 442 Tests alle bestanden, nur die beiden bekannten netem-FINDINGs.
+  Der folgende Teststand nur mit diesen 24 Patches bezieht sich auf v5.
 - Übersetzt und zur Laufzeit getestet (v5): Funktionstests can-tests
   `functest/isotp` (Branch `isotp_ft`, fc06315): alle CC- und CAN FD-Tests
   bestanden, einschließlich der Timeouts N_As/N_Ar, N_Bs und N_Cr ab dem
