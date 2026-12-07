@@ -7,10 +7,12 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 Mainline angekommen und hier nicht mehr enthalten.
 
 Die Patches 1 bis 24 entsprechen `75_net_next_v3` (Stand nach den Reviews
-von v6, noch nicht als v7 verschickt; die Timeouts N_As/N_Ar, N_Bs und
-N_Cr starten mit dem lokalen Echo). Die Spalte "v4" nennt die Nummer des
-Patches in "[PATCH can-next v4 00/23]". Die Patches 25 bis 30 teilen
-CAN_ISOTP auf und ergänzen CAN XL.
+von v6, verschickt als "[PATCH can-next v7 00/24]"; die Timeouts
+N_As/N_Ar, N_Bs und N_Cr starten mit dem lokalen Echo). Die Spalte "v4"
+nennt die Nummer des Patches in "[PATCH can-next v4 00/23]". Die Patches
+25 bis 30 teilen CAN_ISOTP auf und ergänzen CAN XL.
+
+v7: <https://lore.kernel.org/linux-can/20261207-getsockopt-memcg-isotp-v7-0-7f0eff3b5354@hartkopp.net/>
 
 v6: <https://lore.kernel.org/linux-can/20261205-getsockopt-memcg-isotp-v6-0-9d42c52a90df@hartkopp.net/>
 
