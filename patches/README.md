@@ -154,10 +154,7 @@ jeweils.
 
 - Die Patches 1 bis 24 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4.
-- v8 ist übersetzt (`75_can_next` mit `build_series.sh` ohne Fehler),
-  aber noch nicht zur Laufzeit getestet. Der folgende Teststand bezieht
-  sich auf v7.
-- v7 ist übersetzt (`75_can_next` mit `build_series.sh` ohne Fehler) und
+- v8 ist übersetzt (`75_can_next` mit `build_series.sh` ohne Fehler) und
   mit `split_v3` zur Laufzeit getestet (Patches 1 bis 24 identisch):
   Funktionstests can-tests `functest/isotp` (Branch `isotp_ft`, 758b729)
   mit 442 Tests alle bestanden, nur die beiden bekannten netem-FINDINGs.
