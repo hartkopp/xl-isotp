@@ -1,4 +1,4 @@
-From 6fb3b31eac7f6247d5f916fa51d1fe18a1499957 Mon Sep 17 00:00:00 2001
+From adb513a1311db2ad8987d1861f32928cf6f5a626 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 18:52:37 +0100
 Subject: [PATCH 21/24] can: isotp: rename checkpad functions returning bool
@@ -14,7 +14,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 14 insertions(+), 13 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index cef7470..757705e 100644
+index b6b4e1c..d9b9aaf 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -404,8 +404,8 @@ static u8 padlen(u8 datalen)
@@ -71,7 +71,7 @@ index cef7470..757705e 100644
  }
  
  static void isotp_send_cframe(struct isotp_sock *so);
-@@ -484,7 +485,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
+@@ -485,7 +486,7 @@ static int isotp_rcv_fc(struct isotp_sock *so, struct canfd_frame *cf, int ae)
  
  	if ((cf->len < ae + FC_CONTENT_SZ) ||
  	    ((so->opt.flags & ISOTP_CHECK_PADDING) &&
@@ -80,7 +80,7 @@ index cef7470..757705e 100644
  		/* malformed PDU - report 'not a data message' */
  		sk->sk_err = EBADMSG;
  		if (!sock_flag(sk, SOCK_DEAD))
-@@ -574,7 +575,7 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
+@@ -575,7 +576,7 @@ static int isotp_rcv_sf(struct sock *sk, struct canfd_frame *cf, int pcilen,
  		return 1;
  
  	if ((so->opt.flags & ISOTP_CHECK_PADDING) &&
@@ -89,7 +89,7 @@ index cef7470..757705e 100644
  		/* malformed PDU - report 'not a data message' */
  		sk->sk_err = EBADMSG;
  		if (!sock_flag(sk, SOCK_DEAD))
-@@ -747,7 +748,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -748,7 +749,7 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  		WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
  		if ((so->opt.flags & ISOTP_CHECK_PADDING) &&

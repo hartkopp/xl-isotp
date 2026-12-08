@@ -1,4 +1,4 @@
-From 303835a6922900f97b0fa2bb9dca081c69521003 Mon Sep 17 00:00:00 2001
+From c62180b9a2f25335bb462c3d49064cb0d545b0aa Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Tue, 16 Dec 2025 19:16:36 +0100
 Subject: [PATCH 23/24] can: isotp: rename pointer in isotp_rcv() prototype
@@ -11,10 +11,10 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 15780b1..adfa0bc 100644
+index 06ff3a3..0dddc39 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -777,9 +777,9 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -778,9 +778,9 @@ static void isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
  }
  

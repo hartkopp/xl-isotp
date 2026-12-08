@@ -1,4 +1,4 @@
-From 05843bc6bb937e04c8b67b30d1028b87277c1a72 Mon Sep 17 00:00:00 2001
+From 1f29984af656429b82267a1df3c4d27a74fc4a8b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Wed, 3 Dec 2025 12:40:48 +0100
 Subject: [PATCH 19/24] can: isotp: introduce isotp_invalid_canid() to verify
@@ -7,16 +7,20 @@ Subject: [PATCH 19/24] can: isotp: introduce isotp_invalid_canid() to verify
 Move duplicated code into a separate function as preparation for the
 CAN XL support which will need this functionality too.
 
+While at it, move the rx CAN-ID check into the so->conf_lock section.
+The check depends on the broadcast flags, which a concurrent
+setsockopt() can change on the unbound socket until the lock is taken.
+
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- net/can/isotp.c | 41 ++++++++++++++++++++++-------------------
- 1 file changed, 22 insertions(+), 19 deletions(-)
+ net/can/isotp.c | 58 +++++++++++++++++++++++++++++--------------------
+ 1 file changed, 34 insertions(+), 24 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 2b269db..3be0c47 100644
+index d625172..e2badaf 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
-@@ -1609,6 +1609,23 @@ static int isotp_release(struct socket *sock)
+@@ -1593,6 +1593,23 @@ static int isotp_release(struct socket *sock)
  	return 0;
  }
  
@@ -40,7 +44,7 @@ index 2b269db..3be0c47 100644
  static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int len)
  {
  	struct sockaddr_can *addr = (struct sockaddr_can *)uaddr;
-@@ -1627,27 +1644,13 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
+@@ -1611,28 +1628,10 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
  	if (addr->can_family != AF_CAN)
  		return -EINVAL;
  
@@ -67,12 +71,36 @@ index 2b269db..3be0c47 100644
 -		if (rx_id != addr->can_addr.tp.rx_id)
 -			return -EINVAL;
 -	}
-+	/* check for correct rx CAN identifier (if needed) */
-+	if (isotp_register_rxid(so) && isotp_invalid_canid(rx_id))
-+		return -EINVAL;
- 
+-
  	if (!addr->can_ifindex)
  		return -ENODEV;
+ 
+@@ -1656,10 +1655,21 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
+ 		goto out;
+ 	}
+ 
+-	/* ensure different CAN IDs when the rx_id is to be registered */
+-	if (isotp_register_rxid(so) && rx_id == tx_id) {
+-		err = -EADDRNOTAVAIL;
+-		goto out;
++	/* check the rx CAN identifier when it is to be registered.
++	 * The flags are read under so->conf_lock as setsockopt() may
++	 * change them until the socket is bound.
++	 */
++	if (isotp_register_rxid(so)) {
++		if (isotp_invalid_canid(rx_id)) {
++			err = -EINVAL;
++			goto out;
++		}
++
++		/* ensure different CAN IDs */
++		if (rx_id == tx_id) {
++			err = -EADDRNOTAVAIL;
++			goto out;
++		}
+ 	}
+ 
+ 	/* Publish the device inside the RCU section of the lookup: When it
 -- 
 2.43.0
 

@@ -1,4 +1,4 @@
-From 9966c3c91fc6cd6a324841ae658ac0200b13b381 Mon Sep 17 00:00:00 2001
+From 166d3c0cd8c8fbbc379f078f8b5a0702ac8dda6c Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 13 Jul 2026 14:23:43 +0200
 Subject: [PATCH 18/24] can: isotp: rename rx_lock as it has become state
@@ -9,21 +9,22 @@ Meanwhile it serializes the rx path with the claim of a transfer in
 isotp_sendmsg(), the local echo handling in isotp_rcv_echo() and the tx
 shutdown in isotp_release(). So give it a proper name sm_lock.
 
-The timer callbacks run without sm_lock. The timeout handlers only
-change the state to ISOTP_IDLE. The txfrtimer handler only sends the
-next CF in ISOTP_SENDING, and the txfrtimer is cancelled under sm_lock
-before a new transfer is claimed.
+The timer callbacks run without sm_lock. The timeout handlers report
+the error and set the state to ISOTP_IDLE. The txfrtimer handler
+restarts the echo timeout and sends the next CF only in ISOTP_SENDING.
+Therefore the txfrtimer is cancelled under sm_lock before the other tx
+timers when a new transfer is claimed.
 
 Update the comment in isotp_rcv() which still describes the locking
 as not needed in real world use cases.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- net/can/isotp.c | 57 +++++++++++++++++++++++++------------------------
- 1 file changed, 29 insertions(+), 28 deletions(-)
+ net/can/isotp.c | 53 +++++++++++++++++++++++++------------------------
+ 1 file changed, 27 insertions(+), 26 deletions(-)
 
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 85f8c8a..2b269db 100644
+index e39793a..d625172 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -182,7 +182,7 @@ struct isotp_sock {
@@ -35,7 +36,7 @@ index 85f8c8a..2b269db 100644
  	struct mutex conf_lock; /* protects bind and sockopts */
  };
  
-@@ -816,10 +816,11 @@ static void isotp_rcv(struct sk_buff *skb, void *data)
+@@ -817,10 +817,11 @@ static void isotp_rcv(struct sk_buff *skb, void *data)
  	n_pci_type = cf->data[ae] & 0xF0;
  
  	/* Make sure the state changes and data structures stay consistent at
@@ -50,7 +51,7 @@ index 85f8c8a..2b269db 100644
  
  	if (so->opt.flags & CAN_ISOTP_HALF_DUPLEX) {
  		/* check rx/tx path half duplex expectations */
-@@ -878,7 +879,7 @@ static void isotp_rcv(struct sk_buff *skb, void *data)
+@@ -879,7 +880,7 @@ static void isotp_rcv(struct sk_buff *skb, void *data)
  	}
  
  out_unlock:
@@ -59,7 +60,7 @@ index 85f8c8a..2b269db 100644
  }
  
  static void isotp_fill_dataframe(struct canfd_frame *cf, struct isotp_sock *so,
-@@ -1030,10 +1031,10 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+@@ -1032,10 +1033,10 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
  	if (WARN_ON_ONCE(!csx))
  		return;
  
@@ -72,7 +73,7 @@ index 85f8c8a..2b269db 100644
  
  	/* the FC has been sent => start the CF timeout (N_Cr) */
  	if (READ_ONCE(so->fcecho) == csx->can_skb_uid) {
-@@ -1064,7 +1065,7 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+@@ -1066,7 +1067,7 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
  		goto out_unlock;
  	}
  
@@ -81,7 +82,7 @@ index 85f8c8a..2b269db 100644
  	 * is enough: so->tx.state can't have flipped to ISOTP_SENDING for
  	 * a new claim while we're still in here
  	 */
-@@ -1102,13 +1103,13 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+@@ -1104,13 +1105,13 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
  	hrtimer_start(&so->txfrtimer, so->tx_gap, HRTIMER_MODE_REL_SOFT);
  
  out_unlock:
@@ -97,7 +98,7 @@ index 85f8c8a..2b269db 100644
   *
   * tx.state is acquired before tx_gen. Common sequence in isotp_tx_gen_done().
   * cmpxchg() only orders itself, not the two preceding loads.
-@@ -1195,15 +1196,15 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -1197,15 +1198,15 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	if (!READ_ONCE(so->bound) || READ_ONCE(so->tx.state) == ISOTP_SHUTDOWN)
  		return -EADDRNOTAVAIL;
  
@@ -116,7 +117,7 @@ index 85f8c8a..2b269db 100644
  
  		/* we do not support multiple buffers - for now */
  		if (msg->msg_flags & MSG_DONTWAIT)
-@@ -1232,7 +1233,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -1234,7 +1235,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	smp_wmb(); /* see smp_load_acquire() in isotp_tx_[timeout|gen_done] */
  	WRITE_ONCE(so->tx.state, ISOTP_SENDING);
  	WRITE_ONCE(so->cfecho, 0);
@@ -125,9 +126,9 @@ index 85f8c8a..2b269db 100644
  
  	/* so->bound is only checked once above - a wakeup may have
  	 * unbound/rebound the socket meanwhile => recheck
-@@ -1365,12 +1366,12 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
- 		}
- 	}
+@@ -1361,12 +1362,12 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+ 	/* set SF/FF/CF echo tag for isotp_rcv_echo() */
+ 	WRITE_ONCE(so->cfecho, csx->can_skb_uid);
  
 -	spin_lock_bh(&so->rx_lock);
 +	spin_lock_bh(&so->sm_lock);
@@ -140,7 +141,7 @@ index 85f8c8a..2b269db 100644
  		kfree_skb(skb);
  		dev_put(dev);
  		wake_up_interruptible(&so->wait);
-@@ -1380,7 +1381,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -1376,7 +1377,7 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  	WRITE_ONCE(so->tx.state, new_state);
  	hrtimer_start(&so->echotimer, ktime_set(ISOTP_TIMEOUT, 0),
  		      HRTIMER_MODE_REL_SOFT);
@@ -149,24 +150,7 @@ index 85f8c8a..2b269db 100644
  
  	/* send the first or only CAN frame */
  	cf->flags = so->ll.tx_flags;
-@@ -1393,14 +1394,14 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
- 		pr_notice_once("can-isotp: %s: can_send_ret %pe\n",
- 			       __func__, ERR_PTR(err));
- 
--		spin_lock_bh(&so->rx_lock);
-+		spin_lock_bh(&so->sm_lock);
- 
- 		/* new transfer already claimed by a concurrent completion,
- 		 * timeout or sendmsg() while we were stuck in can_send()?
- 		 */
- 		if (READ_ONCE(so->tx_gen) != my_gen) {
- 			/* don't touch timers and state of the new transfer */
--			spin_unlock_bh(&so->rx_lock);
-+			spin_unlock_bh(&so->sm_lock);
- 			return err;
- 		}
- 
-@@ -1448,16 +1449,16 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -1430,18 +1431,18 @@ static int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  
  err_out_drop:
  	/* claimed but nothing sent yet - no timer to cancel */
@@ -174,7 +158,9 @@ index 85f8c8a..2b269db 100644
 +	spin_lock_bh(&so->sm_lock);
  	goto err_out_drop_locked;
  err_event_drop:
- 	/* interrupted or shut down while waiting on our own transfer */
+ 	/* can_send() failed, or interrupted or shut down while waiting on
+ 	 * our own transfer
+ 	 */
 -	spin_lock_bh(&so->rx_lock);
 +	spin_lock_bh(&so->sm_lock);
  
@@ -186,7 +172,7 @@ index 85f8c8a..2b269db 100644
  		return err;
  	}
  
-@@ -1465,13 +1466,13 @@ err_event_drop:
+@@ -1449,13 +1450,13 @@ err_event_drop:
  	hrtimer_cancel(&so->txtimer);
  	hrtimer_cancel(&so->echotimer);
  err_out_drop_locked:
@@ -202,7 +188,7 @@ index 85f8c8a..2b269db 100644
  	wake_up_interruptible(&so->wait);
  
  	return err;
-@@ -1541,13 +1542,13 @@ static int isotp_release(struct socket *sock)
+@@ -1525,13 +1526,13 @@ static int isotp_release(struct socket *sock)
  					READ_ONCE(so->tx.state) == ISOTP_IDLE) == 0)
  		;
  
@@ -219,7 +205,7 @@ index 85f8c8a..2b269db 100644
  	WRITE_ONCE(so->rx.state, ISOTP_IDLE);
  
  	/* forced SHUTDOWN may have skipped IDLE (gave up on a signal) */
-@@ -2143,7 +2144,7 @@ static int isotp_init(struct sock *sk)
+@@ -2127,7 +2128,7 @@ static int isotp_init(struct sock *sk)
  		      CLOCK_MONOTONIC, HRTIMER_MODE_REL_SOFT);
  
  	init_waitqueue_head(&so->wait);
