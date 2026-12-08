@@ -1,4 +1,4 @@
-From 0a5bfb4d753d5aadec1f0f1a5fa6ba80d2b6e098 Mon Sep 17 00:00:00 2001
+From 50035e66f50629dfac42f18be3855d6644338e99 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Fri, 13 Feb 2026 14:52:19 +0100
 Subject: [PATCH 26/30] can: isotp: move common definitions to separate header
@@ -14,7 +14,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  create mode 100644 net/can/isotp/isotp_defines.h
 
 diff --git a/net/can/isotp/isotp.c b/net/can/isotp/isotp.c
-index fa0b815..f85557b 100644
+index 4032f83..a680bf7 100644
 --- a/net/can/isotp/isotp.c
 +++ b/net/can/isotp/isotp.c
 @@ -73,119 +73,18 @@

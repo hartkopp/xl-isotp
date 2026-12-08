@@ -1,4 +1,4 @@
-From f78e10ce9a35726bdebf66cd928fa2273bd67aa6 Mon Sep 17 00:00:00 2001
+From 6945d06fadf10235c662d2fecbc142e14c04db42 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Thu, 3 Dec 2026 08:44:25 +0000
 Subject: [PATCH 09/30] can: isotp: add N_Ar timeout monitoring for FC
@@ -38,9 +38,9 @@ This adds missing functionality and is no bug fix.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- Documentation/networking/iso15765-2.rst |  6 +++--
- net/can/isotp.c                         | 33 +++++++++++++++++++++----
- 2 files changed, 32 insertions(+), 7 deletions(-)
+ Documentation/networking/iso15765-2.rst |  6 ++--
+ net/can/isotp.c                         | 37 +++++++++++++++++++++----
+ 2 files changed, 36 insertions(+), 7 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
 index 3f768ae..1ab8475 100644
@@ -67,7 +67,7 @@ index 3f768ae..1ab8475 100644
  -EBADMSG     data reception with wrong padding
  ============ ===============================================================
 diff --git a/net/can/isotp.c b/net/can/isotp.c
-index 37fc3d9..ea572b5 100644
+index 86be58a..523f041 100644
 --- a/net/can/isotp.c
 +++ b/net/can/isotp.c
 @@ -4,7 +4,7 @@
@@ -115,7 +115,18 @@ index 37fc3d9..ea572b5 100644
  	nskb = alloc_skb(so->ll.mtu, gfp_any());
  	if (!nskb)
  		return 1;
-@@ -343,6 +347,9 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -315,6 +319,10 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+ 	}
+ 
+ 	csx->can_iif = dev->ifindex;
++
++	/* set uid in tx skb for the FC echo */
++	can_set_skb_uid(csx);
++
+ 	nskb->dev = dev;
+ 	can_skb_set_owner(nskb, sk);
+ 	ncf = (struct canfd_frame *)nskb->data;
+@@ -339,6 +347,9 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  
  	ncf->flags = so->ll.tx_flags;
  
@@ -125,7 +136,7 @@ index 37fc3d9..ea572b5 100644
  	can_send_ret = can_send(nskb, 1);
  	if (can_send_ret)
  		pr_notice_once("can-isotp: %s: can_send_ret %pe\n",
-@@ -356,7 +363,7 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
+@@ -352,7 +363,7 @@ static int isotp_send_fc(struct sock *sk, int ae, u8 flowstatus)
  	/* reset last CF frame rx timestamp for rx stmin enforcement */
  	so->lastrxcf_tstamp = ktime_set(0, 0);
  
@@ -134,7 +145,7 @@ index 37fc3d9..ea572b5 100644
  	hrtimer_start(&so->rxtimer, ktime_set(ISOTP_TIMEOUT, 0),
  		      HRTIMER_MODE_REL_SOFT);
  	return 0;
-@@ -698,6 +705,9 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
+@@ -695,6 +706,9 @@ static int isotp_rcv_cf(struct sock *sk, struct canfd_frame *cf, int ae,
  	/* stop the rx timeout only for valid CFs (checked above) */
  	hrtimer_cancel(&so->rxtimer);
  
@@ -144,7 +155,7 @@ index 37fc3d9..ea572b5 100644
  	/* isotp_rx_timer_handler() may have raced us for so->rx.state
  	 * while hrtimer_cancel() above waited for it to finish => recheck
  	 */
-@@ -1012,6 +1022,18 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
+@@ -1010,6 +1024,18 @@ static void isotp_rcv_echo(struct sk_buff *skb, void *data)
  	 */
  	spin_lock(&so->rx_lock);
  
@@ -163,12 +174,12 @@ index 37fc3d9..ea572b5 100644
  	/* so->cfecho may since belong to a new transfer; recheck under lock */
  	if (READ_ONCE(so->cfecho) != csx->can_skb_uid)
  		goto out_unlock;
-@@ -1666,8 +1688,9 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
+@@ -1646,8 +1672,9 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
  	so->rxid = rx_id;
  	so->txid = tx_id;
  
 -	/* no consecutive frame echo skb in flight */
-+	/* no consecutive frame or flow control echo skb in flight */
++	/* no SF/FF/CF or FC echo skb in flight */
  	WRITE_ONCE(so->cfecho, 0);
 +	WRITE_ONCE(so->fcecho, 0);
  

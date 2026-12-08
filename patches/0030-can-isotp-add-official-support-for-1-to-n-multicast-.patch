@@ -1,4 +1,4 @@
-From 264ff19d26a54fac8d99aa6d966c149cbe3878e0 Mon Sep 17 00:00:00 2001
+From 509d6eebe5ab941d78e3304eaa789d3eecf92f4b Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 20:47:24 +0200
 Subject: [PATCH 30/30] can: isotp: add official support for 1-to-n multicast
@@ -108,10 +108,10 @@ index 7c006e5..96a7a8e 100644
  /* Flow Status given in FC frame */
  #define ISOTP_FC_CTS 0		/* clear to send */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
-index 056eae6..e5f9d41 100644
+index f939237..bd68b95 100644
 --- a/net/can/isotp/protocolrx.c
 +++ b/net/can/isotp/protocolrx.c
-@@ -616,6 +616,12 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
+@@ -617,6 +617,12 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)
  		}
  		break;
  
@@ -125,10 +125,10 @@ index 056eae6..e5f9d41 100644
  		/* rx path: first frame */
  		isotp_rcv_ff(sk, data, datalen);
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
-index 4e0b556..d701d8b 100644
+index 2232fd9..184fdf0 100644
 --- a/net/can/isotp/protocoltx.c
 +++ b/net/can/isotp/protocoltx.c
-@@ -354,14 +354,19 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
+@@ -355,14 +355,19 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
  {
  	int ae = (so->opt.flags & CAN_ISOTP_EXTEND_ADDR) ? 1 : 0;
  	int ff_pci_sz;
@@ -149,7 +149,7 @@ index 4e0b556..d701d8b 100644
  		*(aepci + ae + 1) = 0;
  		*(aepci + ae + 2) = (u8)(so->tx.len >> 24) & 0xFFU;
  		*(aepci + ae + 3) = (u8)(so->tx.len >> 16) & 0xFFU;
-@@ -370,7 +375,7 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
+@@ -371,7 +376,7 @@ static int isotp_ff_pci(struct isotp_sock *so, u8 *aepci)
  		ff_pci_sz = FF_PCI_SZ32;
  	} else {
  		/* use 12 bit FF_DL notation */
@@ -158,7 +158,7 @@ index 4e0b556..d701d8b 100644
  		*(aepci + ae + 1) = (u8)so->tx.len & 0xFFU;
  		ff_pci_sz = FF_PCI_SZ12;
  	}
-@@ -703,7 +708,8 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
+@@ -701,7 +706,8 @@ int isotp_sendmsg(struct socket *sock, struct msghdr *msg, size_t size)
  
  		so->tx.idx += so->tx.ll_dl - aepcilen;
  

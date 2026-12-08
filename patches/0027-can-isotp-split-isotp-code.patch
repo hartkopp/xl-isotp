@@ -1,4 +1,4 @@
-From 0935758112b12de9c1147b9b36486af5a2ad3465 Mon Sep 17 00:00:00 2001
+From fe21584028c408026d7cc4714ba809b731a02cd3 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 10:19:05 +0200
 Subject: [PATCH 27/30] can: isotp: split isotp code
@@ -9,12 +9,12 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
  net/can/isotp/Makefile         |    6 +-
  net/can/isotp/hrtimer.c        |  101 +++
- net/can/isotp/isotp.c          | 1305 +-------------------------------
+ net/can/isotp/isotp.c          | 1289 +-------------------------------
  net/can/isotp/isotp_hrtimer.h  |   14 +
  net/can/isotp/isotp_protocol.h |   32 +
- net/can/isotp/protocolrx.c     |  552 ++++++++++++++
- net/can/isotp/protocoltx.c     |  705 +++++++++++++++++
- 7 files changed, 1412 insertions(+), 1303 deletions(-)
+ net/can/isotp/protocolrx.c     |  553 ++++++++++++++
+ net/can/isotp/protocoltx.c     |  688 +++++++++++++++++
+ 7 files changed, 1396 insertions(+), 1287 deletions(-)
  create mode 100644 net/can/isotp/hrtimer.c
  create mode 100644 net/can/isotp/isotp_hrtimer.h
  create mode 100644 net/can/isotp/isotp_protocol.h
@@ -143,7 +143,7 @@ index 0000000..d4bf53f
 +	return HRTIMER_NORESTART;
 +}
 diff --git a/net/can/isotp/isotp.c b/net/can/isotp/isotp.c
-index f85557b..827fbae 100644
+index a680bf7..8cd675f 100644
 --- a/net/can/isotp/isotp.c
 +++ b/net/can/isotp/isotp.c
 @@ -1,19 +1,5 @@
@@ -202,7 +202,7 @@ index f85557b..827fbae 100644
  module_param(max_pdu_size, uint, 0444);
  MODULE_PARM_DESC(max_pdu_size, "maximum isotp pdu size (default "
  		 __stringify(DEFAULT_MAX_PDU_SIZE) ")");
-@@ -89,1290 +74,6 @@ static LIST_HEAD(isotp_notifier_list);
+@@ -89,1274 +74,6 @@ static LIST_HEAD(isotp_notifier_list);
  static DEFINE_SPINLOCK(isotp_notifier_lock);
  static struct isotp_sock *isotp_busy_notifier;
  
@@ -482,8 +482,9 @@ index f85557b..827fbae 100644
 -
 -	/* stop the FC timeout (N_Bs). A FC that is received before the
 -	 * local echo of the FF confirms the transmission of the FF, so
--	 * stop its echo timeout (N_As) as well. Only one of the timers is
--	 * active, both are stopped before the state is checked again.
+-	 * stop its echo timeout (N_As) as well. The echo timeout is only
+-	 * active in ISOTP_WAIT_FIRST_FC. The timers are stopped before
+-	 * the state is checked again.
 -	 */
 -	hrtimer_cancel(&so->txtimer);
 -	if (READ_ONCE(so->tx.state) == ISOTP_WAIT_FIRST_FC) {
@@ -974,8 +975,9 @@ index f85557b..827fbae 100644
 -	skb->dev = dev;
 -	can_skb_set_owner(skb, sk);
 -
--	/* zero'ed by init/isotp_rcv_echo(); reached lock-free via
--	 * isotp_txfr_timer_handler() too, so use READ_ONCE()/WRITE_ONCE()
+-	/* zero'ed by init/isotp_rcv_echo()/isotp_rcv_fc(); reached
+-	 * lock-free via isotp_txfr_timer_handler() too, so use
+-	 * READ_ONCE()/WRITE_ONCE()
 -	 */
 -	old_cfecho = READ_ONCE(so->cfecho);
 -	if (old_cfecho)
@@ -1349,9 +1351,6 @@ index f85557b..827fbae 100644
 -			cf->data[SF_PCI_SZ4 + ae] = size;
 -		else
 -			cf->data[ae] |= size;
--
--		/* set CF echo tag for isotp_rcv_echo() (SF-mode) */
--		WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 -	} else {
 -		/* send first frame */
 -
@@ -1366,17 +1365,14 @@ index f85557b..827fbae 100644
 -
 -			/* disable wait for FCs due to activated block size */
 -			so->txfc.bs = 0;
--
--			/* set CF echo tag for isotp_rcv_echo() (CF-mode) */
--			WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 -		} else {
 -			/* standard flow control check */
 -			new_state = ISOTP_WAIT_FIRST_FC;
--
--			/* set FF echo tag to start the FC timeout (FF-mode) */
--			WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 -		}
 -	}
+-
+-	/* set SF/FF/CF echo tag for isotp_rcv_echo() */
+-	WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 -
 -	spin_lock_bh(&so->sm_lock);
 -	if (READ_ONCE(so->tx.state) == ISOTP_SHUTDOWN) {
@@ -1406,25 +1402,11 @@ index f85557b..827fbae 100644
 -		pr_notice_once("can-isotp: %s: can_send_ret %pe\n",
 -			       __func__, ERR_PTR(err));
 -
--		spin_lock_bh(&so->sm_lock);
--
--		/* new transfer already claimed by a concurrent completion,
--		 * timeout or sendmsg() while we were stuck in can_send()?
--		 */
--		if (READ_ONCE(so->tx_gen) != my_gen) {
--			/* don't touch timers and state of the new transfer */
--			spin_unlock_bh(&so->sm_lock);
--			return err;
--		}
--
 -		/* no transmission -> no timeout monitoring. A FC that has
 -		 * been received in the meantime may have armed the other
 -		 * tx timers as well.
 -		 */
--		hrtimer_cancel(&so->txfrtimer);
--		hrtimer_cancel(&so->txtimer);
--		hrtimer_cancel(&so->echotimer);
--		goto err_out_drop_locked;
+-		goto err_event_drop;
 -	}
 -
 -	if (wait_tx_done) {
@@ -1464,7 +1446,9 @@ index f85557b..827fbae 100644
 -	spin_lock_bh(&so->sm_lock);
 -	goto err_out_drop_locked;
 -err_event_drop:
--	/* interrupted or shut down while waiting on our own transfer */
+-	/* can_send() failed, or interrupted or shut down while waiting on
+-	 * our own transfer
+-	 */
 -	spin_lock_bh(&so->sm_lock);
 -
 -	/* new transfer already started by concurrent sendmsg()? */
@@ -1553,10 +1537,10 @@ index 0000000..3deaf36
 +#endif /* _ISOTP_PROTOCOL_H_ */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
 new file mode 100644
-index 0000000..923eb53
+index 0000000..d20ffd3
 --- /dev/null
 +++ b/net/can/isotp/protocolrx.c
-@@ -0,0 +1,552 @@
+@@ -0,0 +1,553 @@
 +// SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause)
 +// Copyright and detailed license information see isotp.c
 +
@@ -1698,8 +1682,9 @@ index 0000000..923eb53
 +
 +	/* stop the FC timeout (N_Bs). A FC that is received before the
 +	 * local echo of the FF confirms the transmission of the FF, so
-+	 * stop its echo timeout (N_As) as well. Only one of the timers is
-+	 * active, both are stopped before the state is checked again.
++	 * stop its echo timeout (N_As) as well. The echo timeout is only
++	 * active in ISOTP_WAIT_FIRST_FC. The timers are stopped before
++	 * the state is checked again.
 +	 */
 +	hrtimer_cancel(&so->txtimer);
 +	if (READ_ONCE(so->tx.state) == ISOTP_WAIT_FIRST_FC) {
@@ -2111,10 +2096,10 @@ index 0000000..923eb53
 +}
 diff --git a/net/can/isotp/protocoltx.c b/net/can/isotp/protocoltx.c
 new file mode 100644
-index 0000000..a3e0c52
+index 0000000..c00ce0d
 --- /dev/null
 +++ b/net/can/isotp/protocoltx.c
-@@ -0,0 +1,705 @@
+@@ -0,0 +1,688 @@
 +// SPDX-License-Identifier: (GPL-2.0 OR BSD-3-Clause)
 +// Copyright and detailed license information see isotp.c
 +
@@ -2376,8 +2361,9 @@ index 0000000..a3e0c52
 +	skb->dev = dev;
 +	can_skb_set_owner(skb, sk);
 +
-+	/* zero'ed by init/isotp_rcv_echo(); reached lock-free via
-+	 * isotp_txfr_timer_handler() too, so use READ_ONCE()/WRITE_ONCE()
++	/* zero'ed by init/isotp_rcv_echo()/isotp_rcv_fc(); reached
++	 * lock-free via isotp_txfr_timer_handler() too, so use
++	 * READ_ONCE()/WRITE_ONCE()
 +	 */
 +	old_cfecho = READ_ONCE(so->cfecho);
 +	if (old_cfecho)
@@ -2680,9 +2666,6 @@ index 0000000..a3e0c52
 +			cf->data[SF_PCI_SZ4 + ae] = size;
 +		else
 +			cf->data[ae] |= size;
-+
-+		/* set CF echo tag for isotp_rcv_echo() (SF-mode) */
-+		WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 +	} else {
 +		/* send first frame */
 +
@@ -2697,17 +2680,14 @@ index 0000000..a3e0c52
 +
 +			/* disable wait for FCs due to activated block size */
 +			so->txfc.bs = 0;
-+
-+			/* set CF echo tag for isotp_rcv_echo() (CF-mode) */
-+			WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 +		} else {
 +			/* standard flow control check */
 +			new_state = ISOTP_WAIT_FIRST_FC;
-+
-+			/* set FF echo tag to start the FC timeout (FF-mode) */
-+			WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 +		}
 +	}
++
++	/* set SF/FF/CF echo tag for isotp_rcv_echo() */
++	WRITE_ONCE(so->cfecho, csx->can_skb_uid);
 +
 +	spin_lock_bh(&so->sm_lock);
 +	if (READ_ONCE(so->tx.state) == ISOTP_SHUTDOWN) {
@@ -2737,25 +2717,11 @@ index 0000000..a3e0c52
 +		pr_notice_once("can-isotp: %s: can_send_ret %pe\n",
 +			       __func__, ERR_PTR(err));
 +
-+		spin_lock_bh(&so->sm_lock);
-+
-+		/* new transfer already claimed by a concurrent completion,
-+		 * timeout or sendmsg() while we were stuck in can_send()?
-+		 */
-+		if (READ_ONCE(so->tx_gen) != my_gen) {
-+			/* don't touch timers and state of the new transfer */
-+			spin_unlock_bh(&so->sm_lock);
-+			return err;
-+		}
-+
 +		/* no transmission -> no timeout monitoring. A FC that has
 +		 * been received in the meantime may have armed the other
 +		 * tx timers as well.
 +		 */
-+		hrtimer_cancel(&so->txfrtimer);
-+		hrtimer_cancel(&so->txtimer);
-+		hrtimer_cancel(&so->echotimer);
-+		goto err_out_drop_locked;
++		goto err_event_drop;
 +	}
 +
 +	if (wait_tx_done) {
@@ -2795,7 +2761,9 @@ index 0000000..a3e0c52
 +	spin_lock_bh(&so->sm_lock);
 +	goto err_out_drop_locked;
 +err_event_drop:
-+	/* interrupted or shut down while waiting on our own transfer */
++	/* can_send() failed, or interrupted or shut down while waiting on
++	 * our own transfer
++	 */
 +	spin_lock_bh(&so->sm_lock);
 +
 +	/* new transfer already started by concurrent sendmsg()? */
