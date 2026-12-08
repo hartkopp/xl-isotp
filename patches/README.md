@@ -7,10 +7,12 @@ CAN code", Mainline `9437ee8b6cf6`). Die Patches 1 bis 7 der Serie v7
 Mainline angekommen und hier nicht mehr enthalten.
 
 Die Patches 1 bis 24 entsprechen `75_net_next_v3` (Stand nach den Reviews
-von v7 für v8; v7 ist als "[PATCH can-next v7 00/24]" verschickt; die Timeouts
+von v7, verschickt als "[PATCH can-next v8 00/24]"; die Timeouts
 N_As/N_Ar, N_Bs und N_Cr starten mit dem lokalen Echo). Die Spalte "v4"
 nennt die Nummer des Patches in "[PATCH can-next v4 00/23]". Die Patches
 25 bis 30 teilen CAN_ISOTP auf und ergänzen CAN XL.
+
+v8: <https://lore.kernel.org/linux-can/20261208-getsockopt-memcg-isotp-v8-0-9048c0f3919d@hartkopp.net/>
 
 v7: <https://lore.kernel.org/linux-can/20261207-getsockopt-memcg-isotp-v7-0-7f0eff3b5354@hartkopp.net/>
 
@@ -236,7 +238,9 @@ Die Festlegungen für CAN XL gelten unverändert:
 - Die Patches 1 bis 30 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4 und die
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 25 bis 27.
-- Der Teststand bezieht sich auf v7, v8 ist noch nicht getestet.
+- v8 ist übersetzt (`75_can_next` mit `build_series.sh` ohne Fehler),
+  aber noch nicht zur Laufzeit getestet. Der folgende Teststand bezieht
+  sich auf v7.
 - Übersetzt und zur Laufzeit getestet (v7): Funktionstests can-tests
   `functest/isotp` (Branch `isotp_ft`, 758b729) mit 442 Tests alle
   bestanden, einschließlich der Grenztests für N_As/N_Ar, N_Bs und N_Cr
