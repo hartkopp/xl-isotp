@@ -14,6 +14,12 @@ nennt die Nummer des Patches in "[PATCH can-next v4 00/23]". Die Patches
 
 v8: <https://lore.kernel.org/linux-can/20261208-getsockopt-memcg-isotp-v8-0-9048c0f3919d@hartkopp.net/>
 
+Pull-Request "[PATCH 0/33] pull-request: can-next 2026-12-10" (Tag
+`linux-can-next-for-7.5-20261210`) mit den Patches 1 bis 24 als Patches
+10 bis 33, Code identisch mit v8:
+<https://lore.kernel.org/all/20261210093211.3771009-1-mkl@pengutronix.de/>
+Die Patches 25 bis 30 sind nicht enthalten.
+
 v7: <https://lore.kernel.org/linux-can/20261207-getsockopt-memcg-isotp-v7-0-7f0eff3b5354@hartkopp.net/>
 
 v6: <https://lore.kernel.org/linux-can/20261205-getsockopt-memcg-isotp-v6-0-9d42c52a90df@hartkopp.net/>
