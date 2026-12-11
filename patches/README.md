@@ -10,6 +10,15 @@ Der Stand entspricht `75_can_next` nach den Reviews von v7 und ist als
 "[PATCH can-next v8 00/24]" verschickt:
 <https://lore.kernel.org/linux-can/20261208-getsockopt-memcg-isotp-v8-0-9048c0f3919d@hartkopp.net/>
 
+Marc Kleine-Budde hat die 24 Patches als Patches 10 bis 33 im
+Pull-Request "[PATCH 0/33] pull-request: can-next 2026-12-10" (Tag
+`linux-can-next-for-7.5-20261210`) an net-next geschickt:
+<https://lore.kernel.org/all/20261210093211.3771009-1-mkl@pengutronix.de/>
+Der Code ist identisch mit v8, ergänzt sind nur die Link- und
+Signed-off-by-Trailer. Fixes-Tags hat nur Patch 4 (Patch 13 im
+Pull-Request). Der Pull-Request ersetzt den vom 2026-12-08, in dem sechs
+Patches zusätzliche Fixes-Tags hatten.
+
 v7: <https://lore.kernel.org/linux-can/20261207-getsockopt-memcg-isotp-v7-0-7f0eff3b5354@hartkopp.net/>
 
 v6: <https://lore.kernel.org/linux-can/20261205-getsockopt-memcg-isotp-v6-0-9d42c52a90df@hartkopp.net/>
