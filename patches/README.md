@@ -260,12 +260,9 @@ Die Festlegungen für CAN XL:
 - Die Patches 1 bis 30 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4 und die
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 25 bis 27.
-- Die Anpassung von Patch 29 für SDT 9 ist noch nicht übersetzt und nicht
-  getestet. Die Funktionstests für SDT 9 mit FD-N_PDU und Padding müssen
-  noch angepasst werden. Der folgende Teststand bezieht sich auf Patch 29
-  vor dieser Anpassung.
-- Übersetzt und zur Laufzeit getestet (v8): Funktionstests can-tests
-  `functest/isotp` (Branch `isotp_ft`, 758b729) mit 442 Tests alle
-  bestanden, einschließlich der Grenztests für N_As/N_Ar, N_Bs und N_Cr
+- Übersetzt und zur Laufzeit getestet (v8 mit der Anpassung von Patch 29
+  für SDT 9): Funktionstests can-tests `functest/isotp` (Branch
+  `isotp_ft`, 7146b11) mit 418 Tests alle bestanden, einschließlich der
+  Grenztests für N_As/N_Ar, N_Bs und N_Cr
   mit tbf, nur die beiden bekannten netem-FINDINGs (TIM-ECHO-006/007,
   Ursache `skb_orphan_partial()` in net/core).
