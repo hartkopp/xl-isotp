@@ -1,4 +1,4 @@
-From b2813161b636517b13c854ef2ae225b779b02241 Mon Sep 17 00:00:00 2001
+From ae354d5ee9cd86e064f00fd41da4c9aeff37dcf7 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 12:26:22 +0200
 Subject: [PATCH 29/30] can: isotp: add CAN XL protocol extension support
@@ -8,29 +8,29 @@ Changes for CAN XL:
 - add sockopt for CAN XL link layer options
 - create skb lengths depending on CAN XL length information
 - create and check new CAN XL frame header information
-- extend CAN FD SF length encoding for CAN XL
-- support CAN XL encapsulation for CC/FD N_PDUs incl. padding
-- support CAN XL encapsulation for CC/FD/XL CAN CiA SDTs 6/7/9
+- extend SF length encoding for CAN XL
+- support CAN XL encapsulation for XL N_PDUs in CAN CiA SDT 9
+- support CAN XL encapsulation for CC/FD N_PDUs in CAN CiA SDTs 6/7
 - document the CAN_ISOTP_XL_OPTS socket option in iso15765-2.rst
 
 No functional change for CAN CC/FD protocols.
 
 Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
 ---
- Documentation/networking/iso15765-2.rst |  85 ++++++++++++++++
- include/uapi/linux/can/isotp.h          |  39 +++++++
- net/can/isotp/isotp.c                   | 129 +++++++++++++++++++++++-
- net/can/isotp/isotp_defines.h           |  28 ++++-
- net/can/isotp/isotp_protocol.h          |   6 ++
- net/can/isotp/protocolrx.c              | 101 ++++++++++++++-----
+ Documentation/networking/iso15765-2.rst |  80 +++++++++++++++
+ include/uapi/linux/can/isotp.h          |  39 ++++++++
+ net/can/isotp/isotp.c                   | 126 +++++++++++++++++++++++-
+ net/can/isotp/isotp_defines.h           |  30 +++++-
+ net/can/isotp/isotp_protocol.h          |   8 +-
+ net/can/isotp/protocolrx.c              | 103 ++++++++++++++-----
  net/can/isotp/protocoltx.c              |  69 ++++++++++---
- 7 files changed, 413 insertions(+), 44 deletions(-)
+ 7 files changed, 409 insertions(+), 46 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index e0f7df0..9c818ac 100644
+index e0f7df0..c525548 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
-@@ -295,6 +295,91 @@ where the ``can_isotp_ll_options`` structure has the following contents:
+@@ -295,6 +295,86 @@ where the ``can_isotp_ll_options`` structure has the following contents:
    The ``CANFD_FDF`` marker is always added for CAN FD traffic, so that
    ``getsockopt()`` returns the flags of the created CAN FD frames.
  
@@ -89,29 +89,24 @@ index e0f7df0..9c818ac 100644
 +
 +* ``sdt_mode``: service data unit type (SDT) as defined in CAN CiA 611-1:
 +
-+  * ``CAN_CIA_CC_TUNNEL_SDT`` (6): tunneling of CAN CC frames. Requires
-+    ``mtu = CAN_MTU`` in the Link Layer options and ``tx_dl = 8``.
++  * ``CAN_CIA_CC_TUNNEL_SDT`` (6): CAN CC N_PDUs in tunneled CAN CC frames
++    with optional padding. Requires ``mtu = CAN_MTU`` in the Link Layer
++    options and ``tx_dl = 8``.
 +
-+  * ``CAN_CIA_FD_TUNNEL_SDT`` (7): tunneling of CAN FD frames. Requires
-+    ``mtu = CANFD_MTU`` in the Link Layer options. The ``CANFD_BRS`` flag of
-+    the Link Layer ``tx_flags`` is put into the AF of the transmitted frames.
++  * ``CAN_CIA_FD_TUNNEL_SDT`` (7): CAN FD N_PDUs in tunneled CAN FD frames
++    with padding as defined for CAN FD. Requires ``mtu = CANFD_MTU`` in the
++    Link Layer options and a valid CAN FD ``tx_dl`` value up to 64. The
++    ``CANFD_BRS`` flag of the Link Layer ``tx_flags`` is put into the AF of
++    the transmitted frames.
 +
-+  * ``CAN_CIA_ISO15765_2_SDT`` (9): native ISO 15765-2 N_PDUs.
++  * ``CAN_CIA_ISO15765_2_SDT`` (9): ISO 15765-2 CAN XL N_PDUs without
++    padding. Requires ``mtu = CAN_MTU`` in the Link Layer options. The
++    padding flags ``CAN_ISOTP_TX_PADDING``, ``CAN_ISOTP_RX_PADDING``,
++    ``CAN_ISOTP_CHK_PAD_LEN`` and ``CAN_ISOTP_CHK_PAD_DATA`` are rejected by
++    ``bind(2)``. A Single Frame with a data length above 8 uses the N_PCI
++    ``0x08 | SF_DL >> 8`` followed by the lower 8 bits of the 11 bit SF_DL.
 +
 +* ``__res``: reserved, must be zero.
-+
-+In CAN XL mode the ``mtu`` value of the Link Layer options and ``tx_dl``
-+define the type of the N_PDUs:
-+
-+* ``mtu = CAN_MTU`` and ``tx_dl = 8``: CAN CC N_PDUs with optional padding.
-+
-+* ``mtu = CAN_MTU`` and ``tx_dl > 8``: CAN XL N_PDUs without padding
-+  (``CAN_ISOTP_TX_PADDING`` is rejected by ``bind(2)``). A Single Frame with a
-+  data length above 8 uses the N_PCI ``0x08 | SF_DL >> 8`` followed by the
-+  lower 8 bits of the 11 bit SF_DL.
-+
-+* ``mtu = CANFD_MTU``: CAN FD N_PDUs with a valid CAN FD ``tx_dl`` value up to
-+  64 and padding as defined for CAN FD.
 +
 +The ``tx_id`` and ``rx_id`` values of ``bind(2)`` are used as 11 bit CAN XL
 +priority. The CAN XL settings are checked by ``bind(2)``, which also requires
@@ -123,7 +118,7 @@ index e0f7df0..9c818ac 100644
  ~~~~~~~~~~~~~~~~~~
  
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
-index a4a325f..579e2b3 100644
+index a4a325f..fb5ae12 100644
 --- a/include/uapi/linux/can/isotp.h
 +++ b/include/uapi/linux/can/isotp.h
 @@ -67,6 +67,8 @@
@@ -174,16 +169,16 @@ index a4a325f..579e2b3 100644
 +/* CAN CiA 611-1 Service Data Unit Types for ISO 15765-2 or CC/FD tunneling */
 +#define CAN_CIA_CC_TUNNEL_SDT	0x06	/* tunneling of CC frames in XL */
 +#define CAN_CIA_FD_TUNNEL_SDT	0x07	/* tunneling of FD frames in XL */
-+#define CAN_CIA_ISO15765_2_SDT	0x09	/* native ISO 15765-2 N_PDU SDT */
++#define CAN_CIA_ISO15765_2_SDT	0x09	/* ISO 15765-2 CAN XL N_PDU SDT */
 +
  /* flags for isotp behaviour */
  
  #define CAN_ISOTP_LISTEN_MODE	0x0001	/* listen only (do not send FC) */
 diff --git a/net/can/isotp/isotp.c b/net/can/isotp/isotp.c
-index 8cd675f..d8171b7 100644
+index 8cd675f..cc7d6fd 100644
 --- a/net/can/isotp/isotp.c
 +++ b/net/can/isotp/isotp.c
-@@ -222,6 +222,49 @@ static bool isotp_invalid_canid(canid_t canid)
+@@ -222,6 +222,54 @@ static bool isotp_invalid_canid(canid_t canid)
  	return false;
  }
  
@@ -220,6 +215,11 @@ index 8cd675f..d8171b7 100644
 +			return false;
 +	}
 +
++	/* SDT 09 is reserved for CAN XL N_PDUs without padding */
++	if (so->xl.sdt_mode == CAN_CIA_ISO15765_2_SDT &&
++	    (fd_pdu(so) || (so->opt.flags & ISOTP_ALL_PAD_FLAGS)))
++		return false;
++
 +	/* set AF RX address */
 +	so->af_rxaddr = so->xl.rx_addr;
 +
@@ -233,24 +233,16 @@ index 8cd675f..d8171b7 100644
  static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int len)
  {
  	struct sockaddr_can *addr = (struct sockaddr_can *)uaddr;
-@@ -244,6 +287,31 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
+@@ -244,6 +292,23 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
  	if (isotp_invalid_canid(tx_id))
  		return -EINVAL;
  
 +	/* TX_DL from CAN_ISOTP_XL_OPTS in XL mode, else from LL_OPTS */
 +	so->tx.ll_dl = xl_encap(so) ? so->xl.tx_dl : so->ll.tx_dl;
 +
-+	/* padding is only defined for CAN CC/FD N_PDUs */
-+	if (fd_pdu(so)) {
-+		/* CAN FD N_PDUs need a valid CAN FD TX_DL */
-+		if (so->tx.ll_dl > CANFD_MAX_DLEN ||
-+		    so->tx.ll_dl != padlen(so->tx.ll_dl))
-+			return -EINVAL;
-+	} else if ((so->opt.flags & CAN_ISOTP_TX_PADDING) &&
-+		   so->tx.ll_dl != CAN_ISOTP_MIN_TX_DL) {
-+		/* no padding for CAN XL N_PDUs (TX_DL > 8, CC: TX_DL = 8) */
++	/* CAN FD N_PDUs need a valid CAN FD TX_DL */
++	if (fd_pdu(so) && so->tx.ll_dl != padlen(so->tx.ll_dl))
 +		return -EINVAL;
-+	}
 +
 +	if (so->xl.tx_flags & CANXL_XLF) {
 +		/* CAN XL priority field is only 11 bit */
@@ -265,7 +257,7 @@ index 8cd675f..d8171b7 100644
  	if (!addr->can_ifindex)
  		return -ENODEV;
  
-@@ -293,7 +361,7 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
+@@ -293,7 +358,7 @@ static int isotp_bind(struct socket *sock, struct sockaddr_unsized *uaddr, int l
  	dev = dev_get_by_index_rcu(net, addr->can_ifindex);
  	if (!dev || !can_get_ml_priv(dev))
  		err = -ENODEV;
@@ -274,7 +266,7 @@ index 8cd675f..d8171b7 100644
  		err = -EINVAL;
  	if (!err) {
  		dev_hold(dev);
-@@ -474,9 +542,50 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
+@@ -474,9 +539,50 @@ static int isotp_setsockopt_locked(struct socket *sock, int optname,
  		/* compat: CAN FD frames are always marked with CANFD_FDF */
  		if (so->ll.mtu == CANFD_MTU)
  			so->ll.tx_flags |= CANFD_FDF;
@@ -327,7 +319,7 @@ index 8cd675f..d8171b7 100644
  		break;
  	}
  
-@@ -497,6 +606,7 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
+@@ -497,6 +603,7 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
  		struct can_isotp_options opt;
  		struct can_isotp_fc_options rxfc;
  		struct can_isotp_ll_options ll;
@@ -335,7 +327,7 @@ index 8cd675f..d8171b7 100644
  		u32 stmin;
  	} val;
  	unsigned int size;
-@@ -524,6 +634,10 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
+@@ -524,6 +631,10 @@ static int isotp_setsockopt(struct socket *sock, int level, int optname,
  		size = sizeof(val.ll);
  		break;
  
@@ -346,7 +338,7 @@ index 8cd675f..d8171b7 100644
  	default:
  		return -ENOPROTOOPT;
  	}
-@@ -549,6 +663,7 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
+@@ -549,6 +660,7 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
  		struct can_isotp_options opt;
  		struct can_isotp_fc_options rxfc;
  		struct can_isotp_ll_options ll;
@@ -354,7 +346,7 @@ index 8cd675f..d8171b7 100644
  		u32 stmin;
  	} val;
  	int len;
-@@ -595,6 +710,11 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
+@@ -595,6 +707,11 @@ static int isotp_getsockopt(struct socket *sock, int level, int optname,
  		val.ll = so->ll;
  		break;
  
@@ -366,7 +358,7 @@ index 8cd675f..d8171b7 100644
  	default:
  		err = -ENOPROTOOPT;
  	}
-@@ -732,6 +852,9 @@ static int isotp_init(struct sock *sk)
+@@ -732,6 +849,9 @@ static int isotp_init(struct sock *sk)
  	/* set ll_dl for tx path to similar place as for rx */
  	so->tx.ll_dl = so->ll.tx_dl;
  
@@ -377,7 +369,7 @@ index 8cd675f..d8171b7 100644
  	so->tx.state = ISOTP_IDLE;
  
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
-index a31e8d5..7c006e5 100644
+index a31e8d5..cb1f0a2 100644
 --- a/net/can/isotp/isotp_defines.h
 +++ b/net/can/isotp/isotp_defines.h
 @@ -31,6 +31,16 @@
@@ -397,7 +389,7 @@ index a31e8d5..7c006e5 100644
  /* N_PCI type values in bits 7-4 of N_PCI bytes */
  #define N_PCI_SF 0x00	/* single frame */
  #define N_PCI_FF 0x10	/* first frame */
-@@ -40,9 +50,11 @@
+@@ -40,14 +50,18 @@
  
  #define N_PCI(pci) ((pci) & N_PCI_MASK)
  
@@ -410,7 +402,14 @@ index a31e8d5..7c006e5 100644
  #define FF_PCI_SZ12 2	/* size of FirstFrame PCI including 12 bit FF_DL */
  #define FF_PCI_SZ32 6	/* size of FirstFrame PCI including 32 bit FF_DL */
  #define FC_CONTENT_SZ 3	/* flow control content size in byte (FS/BS/STmin) */
-@@ -82,9 +94,9 @@ struct tpcon {
+ 
+ #define ISOTP_CHECK_PADDING (CAN_ISOTP_CHK_PAD_LEN | CAN_ISOTP_CHK_PAD_DATA)
++#define ISOTP_ALL_PAD_FLAGS (CAN_ISOTP_TX_PADDING | CAN_ISOTP_RX_PADDING | \
++			     ISOTP_CHECK_PADDING)
+ #define ISOTP_ALL_BC_FLAGS (CAN_ISOTP_SF_BROADCAST | CAN_ISOTP_CF_BROADCAST)
+ 
+ /* Flow Status given in FC frame */
+@@ -82,9 +96,9 @@ struct tpcon {
  	unsigned int len;
  	unsigned int idx;
  	u32 state;
@@ -421,7 +420,7 @@ index a31e8d5..7c006e5 100644
  	u8 sbuf[DEFAULT_MAX_PDU_SIZE];
  };
  
-@@ -96,12 +108,15 @@ struct isotp_sock {
+@@ -96,12 +110,15 @@ struct isotp_sock {
  	netdevice_tracker dev_tracker;
  	canid_t txid;
  	canid_t rxid;
@@ -437,7 +436,7 @@ index a31e8d5..7c006e5 100644
  	u32 frame_txtime;
  	u32 force_tx_stmin;
  	u32 force_rx_stmin;
-@@ -116,4 +131,13 @@ struct isotp_sock {
+@@ -116,4 +133,13 @@ struct isotp_sock {
  	struct mutex conf_lock; /* protects bind and sockopts */
  };
  
@@ -452,9 +451,18 @@ index a31e8d5..7c006e5 100644
 +
  #endif /* _ISOTP_DEFINES_H_ */
 diff --git a/net/can/isotp/isotp_protocol.h b/net/can/isotp/isotp_protocol.h
-index fe464bf..906b637 100644
+index fe464bf..c10aab6 100644
 --- a/net/can/isotp/isotp_protocol.h
 +++ b/net/can/isotp/isotp_protocol.h
+@@ -16,7 +16,7 @@ void isotp_send_fc(struct sock *sk, int ae, u8 flowstatus);
+ void isotp_rcv_echo(struct sk_buff *skb, void *data);
+ void isotp_rcv(struct sk_buff *skb, void *skdata);
+ bool isotp_register_rxid(struct isotp_sock *so);
+-u8 padlen(u8 datalen);
++unsigned int padlen(unsigned int datalen);
+ void isotp_set_tx_result(struct isotp_sock *so, u32 gen, int err);
+ 
+ static inline struct isotp_sock *isotp_sk(const struct sock *sk)
 @@ -35,4 +35,10 @@ static inline bool fd_pdu(struct isotp_sock *so)
  	return (so->ll.mtu == CANFD_MTU);
  }
@@ -467,10 +475,20 @@ index fe464bf..906b637 100644
 +
  #endif /* _ISOTP_PROTOCOL_H_ */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
-index 53b3097..f939237 100644
+index 53b3097..2eec4ca 100644
 --- a/net/can/isotp/protocolrx.c
 +++ b/net/can/isotp/protocolrx.c
-@@ -284,9 +284,12 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
+@@ -59,7 +59,8 @@ static void isotp_rcv_skb(struct sk_buff *skb, struct sock *sk)
+ 		sk_skb_reason_drop(sk, skb, reason);
+ }
+ 
+-u8 padlen(u8 datalen)
++/* return the next valid CAN FD data length (max. CANFD_MAX_DLEN) */
++unsigned int padlen(unsigned int datalen)
+ {
+ 	static const u8 plen[] = {
+ 		8, 8, 8, 8, 8, 8, 8, 8, 8,	/* 0 - 8 */
+@@ -284,9 +285,12 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
  		return;
  
  	/* get the used sender LL_DL from the (first) CAN frame data length */
@@ -485,7 +503,7 @@ index 53b3097..f939237 100644
  	if (datalen != so->rx.ll_dl)
  		return;
  
-@@ -314,7 +317,7 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
+@@ -314,7 +318,7 @@ static void isotp_rcv_ff(struct sock *sk, u8 *data, unsigned int datalen)
  	if (so->rx.ll_dl == CAN_ISOTP_MIN_TX_DL)
  		sf_max = CAN_ISOTP_MIN_TX_DL - SF_PCI_SZ4 - ae;
  	else
@@ -494,7 +512,7 @@ index 53b3097..f939237 100644
  
  	if (so->rx.len <= sf_max)
  		return;
-@@ -459,18 +462,62 @@ static void isotp_rcv_cf(struct sock *sk, u8 *data, unsigned int datalen,
+@@ -459,18 +463,61 @@ static void isotp_rcv_cf(struct sock *sk, u8 *data, unsigned int datalen,
  	isotp_send_fc(sk, ae, ISOTP_FC_CTS);
  }
  
@@ -540,10 +558,9 @@ index 53b3097..f939237 100644
 +		    (cu->xl.af & CAN_CIA_SDT_ZDLC))
 +			return NULL;
 +
-+		/* CAN FD N_PDUs (SDT 7/9) need a valid CAN FD data length */
++		/* CAN FD N_PDUs (SDT 7) need a valid CAN FD data length */
 +		if (fd_pdu(so) && cu->xl.len > CAN_MAX_DLEN &&
-+		    (cu->xl.len > CANFD_MAX_DLEN ||
-+		     cu->xl.len != padlen(cu->xl.len)))
++		    cu->xl.len != padlen(cu->xl.len))
 +			return NULL;
 +
 +		*datalen = cu->xl.len;
@@ -601,7 +618,7 @@ index 53b3097..f939237 100644
 -						     SF_PCI_SZ8 + ae, skb, sf_dl);
 -				}
 +		} else if (fd_pdu(so)) {
-+			/* CAN FD N_PDU (also in CAN XL frames) with CAN_DL > 8:
++			/* CAN FD N_PDU (also in SDT 7 XL frames), CAN_DL > 8:
 +			 * Only frames with the SF_DL == 0 ESC value are valid.
 +			 *
 +			 * If so take care of the increased SF PCI size

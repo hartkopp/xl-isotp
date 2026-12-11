@@ -1,4 +1,4 @@
-From 509d6eebe5ab941d78e3304eaa789d3eecf92f4b Mon Sep 17 00:00:00 2001
+From 227943af02b39ad625b843fedc18049393bceb53 Mon Sep 17 00:00:00 2001
 From: Oliver Hartkopp <socketcan@hartkopp.net>
 Date: Mon, 11 May 2026 20:47:24 +0200
 Subject: [PATCH 30/30] can: isotp: add official support for 1-to-n multicast
@@ -31,7 +31,7 @@ Signed-off-by: Oliver Hartkopp <socketcan@hartkopp.net>
  5 files changed, 37 insertions(+), 10 deletions(-)
 
 diff --git a/Documentation/networking/iso15765-2.rst b/Documentation/networking/iso15765-2.rst
-index 9c818ac..542582f 100644
+index c525548..216d65a 100644
 --- a/Documentation/networking/iso15765-2.rst
 +++ b/Documentation/networking/iso15765-2.rst
 @@ -196,18 +196,29 @@ where the ``can_isotp_options`` structure has the following contents:
@@ -70,7 +70,7 @@ index 9c818ac..542582f 100644
    N_As/N_Ar inside the ISO standard); if ``0``, the default (or the last set
    value) is used. To set the transmission time to ``0``, the
 diff --git a/include/uapi/linux/can/isotp.h b/include/uapi/linux/can/isotp.h
-index 579e2b3..5758730 100644
+index fb5ae12..a1fc9ad 100644
 --- a/include/uapi/linux/can/isotp.h
 +++ b/include/uapi/linux/can/isotp.h
 @@ -175,8 +175,9 @@ struct can_isotp_xl_options {
@@ -85,7 +85,7 @@ index 579e2b3..5758730 100644
  /* protocol machine default values */
  
 diff --git a/net/can/isotp/isotp_defines.h b/net/can/isotp/isotp_defines.h
-index 7c006e5..96a7a8e 100644
+index cb1f0a2..e9330f9 100644
 --- a/net/can/isotp/isotp_defines.h
 +++ b/net/can/isotp/isotp_defines.h
 @@ -46,6 +46,7 @@
@@ -96,10 +96,10 @@ index 7c006e5..96a7a8e 100644
  #define N_PCI_MASK 0xF0	/* to mask the N_PCI type value */
  
  #define N_PCI(pci) ((pci) & N_PCI_MASK)
-@@ -60,7 +61,9 @@
- #define FC_CONTENT_SZ 3	/* flow control content size in byte (FS/BS/STmin) */
- 
+@@ -62,7 +63,9 @@
  #define ISOTP_CHECK_PADDING (CAN_ISOTP_CHK_PAD_LEN | CAN_ISOTP_CHK_PAD_DATA)
+ #define ISOTP_ALL_PAD_FLAGS (CAN_ISOTP_TX_PADDING | CAN_ISOTP_RX_PADDING | \
+ 			     ISOTP_CHECK_PADDING)
 -#define ISOTP_ALL_BC_FLAGS (CAN_ISOTP_SF_BROADCAST | CAN_ISOTP_CF_BROADCAST)
 +#define ISOTP_ALL_BC_FLAGS (CAN_ISOTP_SF_BROADCAST | \
 +			    CAN_ISOTP_CF_BROADCAST | \
@@ -108,7 +108,7 @@ index 7c006e5..96a7a8e 100644
  /* Flow Status given in FC frame */
  #define ISOTP_FC_CTS 0		/* clear to send */
 diff --git a/net/can/isotp/protocolrx.c b/net/can/isotp/protocolrx.c
-index f939237..bd68b95 100644
+index 2eec4ca..70a4978 100644
 --- a/net/can/isotp/protocolrx.c
 +++ b/net/can/isotp/protocolrx.c
 @@ -617,6 +617,12 @@ void isotp_rcv(struct sk_buff *skb, void *skdata)

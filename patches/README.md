@@ -177,8 +177,9 @@ jeweils.
   `struct canfd_frame` auf die CAN-Frames zu und führt Hilfsfunktionen für
   Frame-Header und PCI ein.
 - **Patch 29** ergänzt die Socket-Option `CAN_ISOTP_XL_OPTS`, die
-  CAN-XL-Frame-Header, die SF-Längenkodierung für CAN XL und die Kapselung
-  der CiA SDTs 6/7/9 und beschreibt `CAN_ISOTP_XL_OPTS` in `iso15765-2.rst`.
+  CAN-XL-Frame-Header, die SF-Längenkodierung für CAN XL, die Kapselung
+  der XL-N_PDUs in SDT 9 und der CC/FD-N_PDUs in den SDTs 6/7 und
+  beschreibt `CAN_ISOTP_XL_OPTS` in `iso15765-2.rst`.
 - **Patch 30** führt den N_PCI-Typ Multicast First Frame (MF) mit
   `CAN_ISOTP_MF_BROADCAST` ein und beschreibt das Flag in `iso15765-2.rst`.
 
@@ -201,7 +202,25 @@ Die Änderungen gegenüber v7 an den Patches 8, 9 und 19 sind ebenso in
 Patch 27 übernommen (`protocoltx.c`: `isotp_sendmsg()`,
 `isotp_send_cframe()`; `protocolrx.c`: `isotp_rcv_fc()`; `isotp.c`:
 `isotp_bind()`). Die Patches 25, 26 und 28 bis 30 sind nur im Kontext
-angepasst, alle Commit-Messages der Patches 25 bis 30 sind unverändert.
+angepasst.
+
+SDT 9 ist nach der Vereinfachung in den ISO 15765-2-Folien (Stand
+2026-12-11) nur noch für XL-N_PDUs vorgesehen, CC/FD-N_PDUs werden über
+die Tunnel-SDTs 6/7 übertragen. Patch 29 ist dafür angepasst:
+
+- `isotp_bind()` lehnt SDT 9 mit einer FD-N_PDU (`CANFD_MTU`) oder mit
+  einem der Padding-Flags (`TX_PADDING`, `RX_PADDING`, `CHK_PAD_LEN`,
+  `CHK_PAD_DATA`) ab. Die bisherige Prüfung von `TX_PADDING` bei
+  TX_DL > 8 entfällt, sie konnte nur bei SDT 9 greifen.
+- `padlen()` nimmt und liefert `unsigned int` statt `u8`, da die XL-Längen
+  über 255 liegen können. Die Prüfungen auf `CANFD_MAX_DLEN` vor
+  `padlen()` in `isotp_bind()` und `isotp_check_frame_head()` entfallen.
+- Die Doku beschreibt die N_PDU-Art und das Padding direkt bei den SDTs.
+- In der Commit-Message lauten die Punkte zur SF-Längenkodierung und zu den
+  SDTs jetzt "extend SF length encoding for CAN XL", "support CAN XL
+  encapsulation for XL N_PDUs in CAN CiA SDT 9" und "support CAN XL
+  encapsulation for CC/FD N_PDUs in CAN CiA SDTs 6/7". Die übrigen
+  Commit-Messages der Patches 25 bis 30 sind unverändert.
 
 Weiterhin gilt aus den früheren Ständen:
 
@@ -217,21 +236,18 @@ Weiterhin gilt aus den früheren Ständen:
 - `CANFD_FDF` in `ll.tx_flags` gelangt nur in CAN-FD-Frames; für SDT 7
   wird nur `CANFD_BRS` ausgewertet.
 
-Die Festlegungen für CAN XL gelten unverändert:
+Die Festlegungen für CAN XL:
 
-- Die N_PDU-Arten im XL-Modus unterscheiden sich nur über das FD-Flag
-  (`ll.mtu`) und das LL_DL: CC-N_PDU (`CAN_MTU`, TX_DL = 8, optionales
-  Padding), FD-N_PDU (`CANFD_MTU`, FD-TX_DL, Padding wie bei CAN FD, auch
-  mit SDT 9) und XL-N_PDU (`CAN_MTU`, TX_DL > 8, kein Padding).
-  `TX_PADDING` mit einer XL-N_PDU lehnt `isotp_bind()` ab.
+- Das SDT legt die N_PDU-Art fest: SDT 6 CC-N_PDU (`CAN_MTU`, TX_DL = 8,
+  optionales Padding), SDT 7 FD-N_PDU (`CANFD_MTU`, FD-TX_DL, Padding wie
+  bei CAN FD) und SDT 9 XL-N_PDU (`CAN_MTU`, TX_DL 8 bis 2048, kein
+  Padding, keine Padding-Prüfungen).
 - Beim Empfang dekodiert eine FD-N_PDU einen SF mit CAN_DL > 8 nur mit dem
   FD-Escape (N_PCI `0x00`), eine XL-N_PDU nur mit dem XL-SF-Flag
-  (`0x08 | SF_DL >> 8`). FD-N_PDUs müssen auch mit SDT 9 eine gültige
-  FD-Länge haben.
-- Die Padding-Prüfungen beim Empfang folgen auch bei XL-N_PDUs den
-  CC/FD-Regeln; die optimierte Länge (`CHK_PAD_LEN` ohne `RX_PADDING`) ist
-  für XL-N_PDUs nicht definiert. Der Empfang prüft nur, ob die Daten im
-  Frame enthalten sind, nicht die genaue Frame-Länge.
+  (`0x08 | SF_DL >> 8`). FD-N_PDUs (SDT 7) müssen eine gültige FD-Länge
+  haben.
+- Der Empfang einer XL-N_PDU prüft nur, ob die Daten im Frame enthalten
+  sind, nicht die genaue Frame-Länge.
 - Der wirksame TX_DL wird in `isotp_bind()` gesetzt (XL-Modus:
   `CAN_ISOTP_XL_OPTS`, sonst `CAN_ISOTP_LL_OPTS`); im XL-Modus prüft
   `isotp_bind()` die MTU gegen `CANXL_HDR_SIZE` + TX_DL (mindestens
@@ -244,6 +260,10 @@ Die Festlegungen für CAN XL gelten unverändert:
 - Die Patches 1 bis 30 wenden per `git am` auf `main` an; checkpatch meldet
   nur die unbekannte Commit-ID im Fixes-Tag von Patch 4 und die
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 25 bis 27.
+- Die Anpassung von Patch 29 für SDT 9 ist noch nicht übersetzt und nicht
+  getestet. Die Funktionstests für SDT 9 mit FD-N_PDU und Padding müssen
+  noch angepasst werden. Der folgende Teststand bezieht sich auf Patch 29
+  vor dieser Anpassung.
 - Übersetzt und zur Laufzeit getestet (v8): Funktionstests can-tests
   `functest/isotp` (Branch `isotp_ft`, 758b729) mit 442 Tests alle
   bestanden, einschließlich der Grenztests für N_As/N_Ar, N_Bs und N_Cr
