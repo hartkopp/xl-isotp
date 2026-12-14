@@ -262,7 +262,14 @@ Die Festlegungen für CAN XL:
   MAINTAINERS-Hinweise bei den Dateiverschiebungen in Patch 25 bis 27.
 - Übersetzt und zur Laufzeit getestet (v8 mit der Anpassung von Patch 29
   für SDT 9): Funktionstests can-tests `functest/isotp` (Branch
-  `isotp_ft`, 7146b11) mit 418 Tests alle bestanden, einschließlich der
+  `isotp_ft`, d2f2b69) mit 418 Tests alle bestanden, einschließlich der
   Grenztests für N_As/N_Ar, N_Bs und N_Cr
   mit tbf, nur die beiden bekannten netem-FINDINGs (TIM-ECHO-006/007,
   Ursache `skb_orphan_partial()` in net/core).
+- Client/Server-Test can-tests `isotp-client`/`isotp-server` (Branch
+  `master`, f6afe5a) auf vcan mit demselben Kernel: alle 118 Testfälle
+  (CC und FD nativ, CC in SDT 6, FD in SDT 7, XL in SDT 9, je 15 Längen
+  bis 4097 Byte) und alle Flow-Control-Testfälle (`-f`: BS, STmin,
+  FORCE_TXSTMIN, reservierte STmin) bestanden. Die Auswertung der
+  candumps zeigt korrekte Frame-Formate, XL-Header, Längen, Padding und
+  STmin-Abstände.
